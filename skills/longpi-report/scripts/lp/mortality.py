@@ -85,14 +85,20 @@ class Reference:
         mx = self._mx[year]
         ages = range(self.fit_ages[0], self.fit_ages[1] + 1)
         L = self.plateau
+        logs = [math.log(mx[x]) for x in ages]
+        growth: Dict[float, List[float]] = {}
 
-        def sse(a: float, b: float) -> float:
-            s2 = b / L
+        def sse(a: float, b: float, bar: float) -> float:
+            """The squared error; the sum only grows, so it stops once it reaches `bar`, the best one so far."""
+            es = growth.get(b)
+            if es is None:
+                es = growth[b] = [math.exp(b * (x - 80)) for x in ages]
+            k = a * (b / L) / b
             tot = 0.0
-            for x in ages:
-                e = math.exp(b * (x - 80))
-                m = a * e / (1 + (a * s2 / b) * (e - 1))
-                tot += (math.log(m) - math.log(mx[x])) ** 2
+            for e, lm in zip(es, logs):
+                tot += (math.log(a * e / (1 + k * (e - 1))) - lm) ** 2
+                if tot >= bar:
+                    break
             return tot
 
         # coarse grid over (a, b), then coordinate descent with halving steps
@@ -101,7 +107,7 @@ class Reference:
             b = bi / 1000.0
             for ai in range(1, 400):
                 a = mx[80] * ai / 100.0
-                v = sse(a, b)
+                v = sse(a, b, best[0])
                 if v < best[0]:
                     best = (v, a, b)
         _, a, b = best
@@ -112,7 +118,7 @@ class Reference:
                 na, nb = a + da, b + db
                 if na <= 0 or nb <= 0.01:
                     continue
-                v = sse(na, nb)
+                v = sse(na, nb, best[0])
                 if v < best[0]:
                     best, a, b, improved = (v, na, nb), na, nb, True
             if not improved:
