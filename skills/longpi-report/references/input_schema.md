@@ -28,7 +28,7 @@
   "conditions": [ { "name": "高血压", "icd10": "I10", "diagnosed": "2024", "treated": true } ],   // icd10 必填（疾病风险据此判定"已发生"）
   "medications": [ { "name": "氨氯地平", "dose": "5 mg qd", "since": "2024-06", "class": "antihypertensive" } ],   // class + since：判断哪些化验在用药期间
   "family_history": [ { "relation": "father", "condition": "高血压", "disease_id": "htn", "age_at_dx": 52 } ],   // disease_id 见 registry/outcomes
-  "imaging": [ { "date": "2026-05-18", "type": "冠脉 CT", "finding": "……", "measures": { "cac_agatston": 0 } } ],   // measures 的键见 observation_codes.json 的 LP: 编码
+  "imaging": [ { "date": "2026-05-18", "type": "冠脉 CT", "finding": "……", "measures": { "cac_agatston": 0 } } ],   // 只有文字结论的组学报告也写在这里，type 写明是哪一类检测；measures 的键见 observation_codes.json 的 LP: 编码
   "screenings": [ { "test": "crc_fit", "date": "2026-03", "result": "阴性", "report": true } ],   // 按指南完成的筛查，进入 120 指数
   "observations_file": "observations.json",   // 组学层或读入层产出的标准观测（可选）
   "genetic_preferences": { "show_opt_in": false, "secondary_findings": false },   // 遗传结果告知选择，默认都不展示

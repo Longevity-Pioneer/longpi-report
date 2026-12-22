@@ -304,8 +304,21 @@ class HostModel(unittest.TestCase):
         self.assertEqual(HL.unread_layers(rows, P), [])
         p["imaging"][0]["finding"] = "肝内多发囊肿，最大 3 cm"
         self.assertEqual(HL.unread_layers(HL.build_input(model(p, 20), P)["age"]["rows"], P), ["imaging"])
+        # what a vendor's algorithm printed is shown, and adds no weight
+        v = full(methylation=[{"date": "2026-10-10", "clock_type": "unknown", "bio_age": 47, "organs": {"大脑": 44, "心脏": 49, "肝脏": 46, "肾脏": 50}}])
+        shown = HL.build_input(model(v, 20), P)["age"]["rows"]
+        self.assertIn("检测机构给出的心脏年龄：49 岁", "\n".join(r["text"] for r in shown))
+        self.assertEqual(HL.unread_layers(shown, P), [])
         q = full(conditions=[{"name": "冠心病", "icd10": "I25.1"}, {"name": "过敏性鼻炎", "icd10": "J30.4"}])
         self.assertEqual(HL.unread_layers(HL.build_input(model(q, 20), P)["age"]["rows"], P), ["disease"])
+
+    def test_written_conclusions_go_to_their_own_layer(self):
+        p = full(imaging=[{"date": "2026-10-10", "type": "肠道菌群检测", "finding": "多样性偏低"}, {"date": "2026-10-10", "type": "基因检测", "finding": "2 型糖尿病风险较高"},
+                          {"date": "2026-10-10", "type": "腹部超声", "finding": "轻度脂肪肝"}])
+        pack = HL.build_input(model(p, 20), SA.params())
+        layers = {r["item"]: r["layer"] for r in pack["age"]["rows"]}
+        self.assertEqual((layers["肠道菌群检测"], layers["腹部超声"], "基因检测" in layers), ("microbiome", "imaging", False))
+        self.assertIn("基因检测", [r["item"] for r in pack["index"]["rows"]])
 
     def test_answers_that_do_not_count(self):
         P, p = SA.params(), full()

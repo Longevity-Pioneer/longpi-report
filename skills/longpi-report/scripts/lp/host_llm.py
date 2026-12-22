@@ -173,14 +173,17 @@ def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = Non
         t, d = _clean(r.get("clock_type"), 40) or "未注明类型", str(r.get("date") or "日期不详")[:10]
         if r.get("bio_age") is not None:
             add("state", "epigenetic", t, f"甲基化时钟 {t}：{float(r['bio_age']):.4g}（{d}）", "methylation:" + t, t.lower() in read_types)
+        # another algorithm's output: the model may consult it, but it does not make the model's answer worth more weight
         for organ, age in (r.get("organs") or {}).items():
-            add("state", "epigenetic", f"{_clean(organ, 20)}年龄", f"检测机构给出的{_clean(organ, 20)}年龄：{float(age):.4g} 岁（{d}）", "organ:" + str(organ), False)
+            add("state", "epigenetic", f"{_clean(organ, 20)}年龄", f"检测机构给出的{_clean(organ, 20)}年龄：{float(age):.4g} 岁（{d}）", "organ:" + str(organ), True)
     for im in person.get("imaging") or []:
         text = _state_text(im.get("finding"), params)
         if text:
             t = _clean(im.get("type") or "影像", 30)
             plain = all(re.search(host["plain_finding"], x) for x in re.split(r"[；;。，,]", text) if x.strip())
-            add("state", "imaging", t, f"{t}：{text}（{str(im.get('date') or '日期不详')[:10]}）", "imaging:" + t, plain)
+            layer = layer_of("", t)                              # the written conclusion of a gut or methylation report comes this way too
+            add(kind_of("", t, "", params), "imaging" if layer == "clinical" else layer, t, f"{t}：{text}（{str(im.get('date') or '日期不详')[:10]}）",
+                "imaging:" + t, plain)
     for med in person.get("medications") or []:
         if med.get("name") and not (med.get("until") and str(med["until"]) < m.as_of.isoformat()):
             t = _clean(med["name"], 40)
