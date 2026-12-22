@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import copy
 import math
+import re
 import statistics
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -79,6 +80,12 @@ def smoking_history(person: dict, at_year: float, age: float, par: dict) -> dict
         notes.append("没有每天支数，按平均水平计")
     return {"status": st, "years": max(0.0, end - start), "since_quit": None if st == "current" else max(0.0, at_year - quit_at),
             "cigs": n, "notes": notes}
+
+
+def _plain(note: str) -> str:
+    """The two discounts of a registry term (terms.py) in words the person can read."""
+    share = f"{float(re.search(r'按 ([0-9.]+) 计', note).group(1)) * 100:.0f}%"
+    return f"体能、血压等检测已经反映了其中一部分，按 {share} 计入" if "中介" in note else f"依据自述估计，按 {share} 计入"
 
 
 class IndexModel:
@@ -278,7 +285,7 @@ class IndexModel:
                 if better:
                     change.append(flat(TM.normalised(sp, eff, tgt, m.sex, m.age, c)))
             if T is not None:
-                notes = [x for x in T.notes if "自述" in x or "中介" in x]
+                notes = [_plain(x) for x in T.notes if x.startswith(("自述行为", "中介指标"))]
             unit = {"ext.mvpa": "每周 {} 分钟", "ext.resistance": "每周 {} 次"}.get(sp["id"], "{} " + str(sp["input"].get("unit") or ""))
             words = lambda x: unit.format(f"{x:.0f}" if sp["id"] == "ext.mvpa" else f"{x:.1f}".removesuffix(".0"))
             out.append(Factor(sp["id"], sp["name_zh"], "habit", now, change if better else None, T is not None,

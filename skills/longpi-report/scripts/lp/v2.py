@@ -14,7 +14,7 @@ import copy
 import statistics
 from typing import Dict, List, Optional
 
-from . import host_llm as HL, index_v2 as IX, omics as OM, state_age as SA, systems as SY
+from . import host_llm as HL, index_v2 as IX, omics as OM, registry as RG, state_age as SA, systems as SY
 
 HABIT_ASK = "120 Index 需要这一项，不影响 LongPi Age。"
 LUNG_TESTS = ("FEV1", "肺功能", "20150-9", "19926-5", "19870-5", "19876-2")       # by name, or by the LOINC codes of FEV1, FEV1/FVC, FVC
@@ -79,7 +79,8 @@ def _system_ages(sm: SA.StateModel) -> dict:
 
 
 def _extension(m, sm: SA.StateModel, res: dict) -> dict:
-    """The registry block of 1.1.x with this model's years, and without calling "unread" what this model reads."""
+    """The registry block of 1.1.x with this model's years, and without calling "unread" or "for reference only" what this
+    model counts."""
     from .engine import summ
     out = copy.deepcopy(res["extension"])
     for row in out["terms"]:
@@ -89,9 +90,11 @@ def _extension(m, sm: SA.StateModel, res: dict) -> dict:
             row["years"] = summ([x / sm.b for x in t.c], 2, t.point / sm.b)
         else:
             row.pop("years_per_year", None)
-    read = {c for sp in sm.par["omics"]["variables"].values() for c in sp.get("codes", []) + sp.get("gap_codes", [])}
-    read |= {sp["code"] for sp in sm.par["environment"].values()}
+    codes = {vid: sp.get("codes", []) + sp.get("gap_codes", []) for vid, sp in sm.par["omics"]["variables"].items()}
+    read = {c for row in codes.values() for c in row} | {sp["code"] for sp in sm.par["environment"].values()}
     out["unbuilt_codes"] = [c for c in out["unbuilt_codes"] if c not in read]
+    counted, noted = {c for r in sm.omics.rows for c in codes[r["id"]]}, RG.load()["qualitative"]
+    out["qualitative"] = [q for q in out["qualitative"] if (noted[q["id"]].get("input") or {}).get("code") not in counted]
     return out
 
 

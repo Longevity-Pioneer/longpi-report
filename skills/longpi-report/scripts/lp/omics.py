@@ -130,7 +130,7 @@ def readings(m, params: dict, vs: Dict[str, Variable]) -> Tuple[List[dict], List
     by_code = {c: (vid, "value") for vid, v in vs.items() for c in v.sp.get("codes", [])}
     by_code.update({c: (vid, "gap") for vid, v in vs.items() for c in v.sp.get("gap_codes", [])})
 
-    def add(vid, d, dev, value, src, flags=()):
+    def add(vid, d, dev, value, src, flags=(), gap=False):
         if d is None:
             left.append({"id": vid, "name": vs[vid].name, "why": "没有检测日期"})
         elif d > m.at:
@@ -140,7 +140,7 @@ def readings(m, params: dict, vs: Dict[str, Variable]) -> Tuple[List[dict], List
         elif "acute_illness" in flags or any(abs(d - a) <= window for a in acute):
             left.append({"id": vid, "name": vs[vid].name, "date": d.isoformat(), "why": "采样在急性炎症期前后，不计入"})
         else:
-            rows.append({"id": vid, "layer": vs[vid].layer, "date": d, "dev": dev, "value": value, "source": src})
+            rows.append({"id": vid, "layer": vs[vid].layer, "date": d, "dev": dev, "value": value, "source": src, "gap": gap})
 
     def deviation(v: Variable, x: float, age_at: float) -> float:
         a0, a1 = v.sp["ref"][m.sex]
@@ -165,7 +165,7 @@ def readings(m, params: dict, vs: Dict[str, Variable]) -> Tuple[List[dict], List
                 dev = x
             else:
                 dev = deviation(v, x, decimal_year(d) + m.birth_offset)
-            add(vid, d, dev, x, o.get("source_file") or o.get("method") or "检测报告", o.get("flags") or ())
+            add(vid, d, dev, x, o.get("source_file") or o.get("method") or "检测报告", o.get("flags") or (), kind == "gap")
     return rows, left
 
 
@@ -265,7 +265,7 @@ class OmicsLayer:
         items = [{"id": i, "layer": r["layer"], "name": self.vs[i].name, "date": r["date"].isoformat() if r.get("date") else None,
                   "value": r.get("value"), "unit": self.vs[i].unit, "source": r.get("source"), "deviation": round(r["dev"], 3) if r.get("dev") is not None else None,
                   "expected_deviation": round(e, 3), "residual": round(x, 3), "weight_years_per_unit": round(w / b, 4), "years": round(p / b, 2),
-                  "basis": self.vs[i].sp["basis"]}
+                  "basis": self.vs[i].sp["basis"], **({"gap": True} if r.get("gap") else {})}
                  for i, r, e, x, w, p in zip(self.ids, self.rows, self.expected, self.resid, self.point_w["w"], parts)]
         layers = {}
         for layer in LAYERS:

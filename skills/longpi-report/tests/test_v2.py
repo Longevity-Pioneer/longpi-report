@@ -210,7 +210,12 @@ class Omics(unittest.TestCase):
         self.assertTrue(-1.0001 <= good < 0 < bad <= 1.0001, (good, bad))
 
     def test_proteomic_age_counts(self):
-        self.assertGreater(state(self._with("LP:prot.protage_gap", 6.0)).gap(), state(full()).gap() + 0.5)
+        p = self._with("LP:prot.protage_gap", 6.0)
+        self.assertGreater(state(p).gap(), state(full()).gap() + 0.5)
+        res = run(p)                                       # model 1 lists it for reference only, model 2 counts it: never both
+        noted = lambda block: "ext.prot_protage_gap" in {q["id"] for q in block["extension"]["qualitative"]}
+        self.assertEqual((noted(res), noted(res["v2"]["results"])), (True, False))
+        self.assertEqual([(x["id"], x["gap"]) for x in res["v2"]["results"]["longpi_age"]["omics"]["items"]], [("ProtAge", True)])
 
     def test_sample_in_an_acute_phase_is_left_out(self):
         p = full(methylation=[{"clock_type": "GrimAge2", "bio_age": 70, "date": "2026-10-12"}])
@@ -257,6 +262,11 @@ class Index(unittest.TestCase):
             self.assertGreater(f.mean_now[-1], 1.0)
         f = next(x for x in self.smoke(status="current").factors if x.id == "smoking")           # the usual start: today as the other smokers
         self.assertGreater(f.mean_now[0], 1.0)
+
+    def test_discounts_are_told_in_plain_words(self):
+        p = full(lifestyle={"mvpa_min_week": {"value": 120, "since": "2026-11-20"}})
+        notes = next(x for x in index(p).factors if x.id == "ext.mvpa").notes
+        self.assertEqual(notes, ["体能、血压等检测已经反映了其中一部分，按 70% 计入", "依据自述估计，按 50% 计入"])
 
     def test_constant_ratio_scores_as_before(self):
         ix = index(person())
