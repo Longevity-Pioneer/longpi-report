@@ -11,6 +11,7 @@ LongPi Report 将个人的体检化验、可穿戴设备、连续血糖、家庭
 - 补测清单与数据完整度
 
 报告中的全部数值由同一个经公共数据校准并做过外部验证的死亡风险模型计算。Claude 负责阅读资料、整理输入、撰写叙述和解释，不自行估算任何数值。
+新版算法（1.1.3）由公式和运行本 Skill 的大模型共同预测，目前只在后台与现版并行，见[说明](skills/longpi-report/references/model_v2.md)。
 
 > *English summary.* A Claude Code skill that turns a person's checkups, wearables, CGM, home blood pressure, genetic and methylation reports into a single-file longevity report: LongPi Age (risk-equivalent age), a 120 Index, survival curves, risk cards, intervention forecasts, an exercise programme with illustrated movements, and a data-completeness score showing which further test would sharpen the result most. Every number comes from one mortality model calibrated and temporally validated on public data (UN WPP 2024, NHANES 1999–2018 with mortality follow-up, NHANES 1999–2002 DNA methylation). Report text is in Chinese.
 
@@ -31,6 +32,7 @@ LongPi Report 将个人的体检化验、可穿戴设备、连续血糖、家庭
 | 可扩展的项目库（1.1.2） | 任何新数据维度（更多化验、影像、组学、长期手表数据）以"项"的形式接入：效应量由联网检索取得并与原文逐字核对，按同龄人群归一化，只计在已有指标之外的增量；证据不足的只作定性佐证 |
 | 疾病风险（1.1.2） | 中国人群分年龄性别发病率 × 个人风险倍数，同一模型给出 10 年与终身风险；先天因素作用于整个余生，当前偏高的指标逐渐回落 |
 | 120 指数行为部分（1.1.2） | 坚持 8 周以上的行为与按指南按期完成的癌症筛查立刻计分，指标改善后转入身体状态，不重复计算 |
+| 新版算法（1.1.3，后台试算） | LongPi Age 只看身体现状，由公式和大模型各自独立预测后合成；习惯、基因和环境只进 120 指数，影响随时间累积、改变后逐年消退。尚未完成回测，不用于正式报告 |
 | 组学二级数据（1.1.2） | 基因组 VCF/芯片、甲基化 β 值、蛋白组、代谢组、宏基因组由 `longpi-omics` 算成标准观测；遗传结果分级告知，不可干预结果与次要发现默认不展示 |
 
 ![运动方案（演示）](docs/figures/report_training.png)
@@ -75,7 +77,10 @@ python3 scripts/longpi_report.py check   person.json                  # 检查�
 python3 scripts/longpi_report.py compute person.json -o results.json  # 计算
 python3 scripts/longpi_report.py facts   results.json                 # 撰写叙述用的事实表
 python3 scripts/longpi_report.py render  results.json narrative.json -o report.html
-python3 -m unittest discover -s tests                                 # 70 项测试
+python3 scripts/longpi_report.py host-input  person.json -o host_input.json --texts runs          # 新版：大模型要读的资料
+python3 scripts/longpi_report.py host-output host_input.json answers.json --person person.json    # 新版：核对预测并写回
+python3 scripts/longpi_report.py compute person.json -o results_v2.json --model 2                 # 新版放在最上层
+python3 -m unittest discover -s tests                                 # 101 项测试
 ```
 
 合成演示报告见 `skills/longpi-report/examples/output/report.html`。

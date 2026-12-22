@@ -210,7 +210,8 @@
   "LP:hpylori_positive": "幽门螺杆菌感染（尿素呼气试验、粪便抗原或血清抗体阳性，0/1）",
   "LP:checkup_general": "定期一般健康体检（近 2 年内做过，0/1；不含针对性筛查）",
   "LP:sleep_selfreport_h": "自述每晚睡眠时长（小时）",
-  "LP:glycemic_status": "血糖状态分类（normal/prediabetes/diabetes，按 ADA 标准由空腹血糖、HbA1c 或诊断判定）"
+  "LP:glycemic_status": "血糖状态分类（normal/prediabetes/diabetes，按 ADA 标准由空腹血糖、HbA1c 或诊断判定）",
+  "LP:env.pm25_annual": "住地 PM2.5 年均浓度（微克/立方米）"
  },
  "conditions": {
   "field": "icd10",
@@ -414,6 +415,70 @@
   "LP:alcohol_g_week": [
    0,
    3000
+  ],
+  "LP:env.pm25_annual": [
+   1,
+   500
+  ],
+  "LP:micro.gmwi2": [
+   -15,
+   15
+  ],
+  "LP:clock.dunedinpace": [
+   0.3,
+   2.5
+  ],
+  "LP:clock.dunedinpace_accel": [
+   -1,
+   1.5
+  ],
+  "LP:clock.grimage2": [
+   -10,
+   140
+  ],
+  "LP:clock.grimage2_accel": [
+   -60,
+   60
+  ],
+  "LP:clock.grimage": [
+   -10,
+   140
+  ],
+  "LP:clock.grimage_accel": [
+   -60,
+   60
+  ],
+  "LP:clock.dnam_phenoage": [
+   -10,
+   140
+  ],
+  "LP:clock.dnam_phenoage_accel": [
+   -60,
+   60
+  ],
+  "LP:clock.hannum": [
+   -10,
+   140
+  ],
+  "LP:clock.hannum_accel": [
+   -60,
+   60
+  ],
+  "LP:clock.horvath": [
+   -10,
+   140
+  ],
+  "LP:clock.horvath_accel": [
+   -60,
+   60
+  ],
+  "LP:prot.protage_gap": [
+   -60,
+   60
+  ],
+  "LP:prot.aric_pac_gap": [
+   -60,
+   60
   ]
  }
 }

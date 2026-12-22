@@ -65,6 +65,31 @@ def _list_of_dicts(person: dict, key: str, errors: List[str]) -> list:
     return v
 
 
+def _smoking(sm: dict, as_of: Optional[date]) -> List[str]:
+    """When it began, when it stopped, how much. All optional; what is given has to make sense."""
+    errs, at = [], {}
+    for day, year in (("start", "start_year"), ("quit", "quit_year")):
+        if sm.get(day) is not None:
+            ok, why = _date_ok(sm[day], as_of)
+            if ok:
+                at[day] = int(str(sm[day])[:4])
+            else:
+                errs.append(f"lifestyle.smoking.{day}：{why}")
+        y = sm.get(year)
+        if y is None:
+            continue
+        if not finite(y) or int(y) != y or not 1900 <= y <= (as_of.year if as_of else 2100):
+            errs.append(f"lifestyle.smoking.{year}={y!r} 必须是不晚于数据截至日期的年份")
+        elif at.setdefault(day, int(y)) != int(y):
+            errs.append(f"lifestyle.smoking.{day} 与 {year} 不一致")
+    if "start" in at and "quit" in at and at["quit"] < at["start"]:
+        errs.append("lifestyle.smoking 的戒烟时间早于开始时间")
+    n = sm.get("cigs_per_day")
+    if n is not None and (not finite(n) or not 0 <= n <= 120):
+        errs.append(f"lifestyle.smoking.cigs_per_day={n!r} 不在 0–120")
+    return errs
+
+
 def _ranges() -> dict:
     from .observations import codes
     return codes().get("ranges", {})
@@ -152,6 +177,8 @@ def validate(person, base: Optional[Path] = None) -> Tuple[List[str], List[str]]
             sm = ls.get("smoking")
             if sm is not None and (not isinstance(sm, dict) or sm.get("status") not in SMOKING):
                 errors.append("lifestyle.smoking.status 必须是 never / former / current")
+            elif sm is not None:
+                errors += _smoking(sm, as_of)
             al = ls.get("alcohol")
             if isinstance(al, dict):
                 for k in ("grams_per_week", "grams_per_day"):
@@ -214,6 +241,9 @@ def validate(person, base: Optional[Path] = None) -> Tuple[List[str], List[str]]
         for k, (lo, hi) in (("bio_age", (5, 130)), ("chrono_age", (10, 110))):
             if r.get(k) is not None and (not finite(r[k]) or not (lo <= r[k] <= hi)):
                 errors.append(f"methylation[{i}].{k}={r[k]!r} 不在 {lo}–{hi}")
+    hp = person.get("host_prediction")
+    if hp is not None and (not isinstance(hp, dict) or hp.get("schema") != "longpi.host-prediction/1"):
+        warn.append("host_prediction 的格式不对（schema 应为 longpi.host-prediction/1），这次只用公式结果")
     gp = person.get("genetic_preferences")
     if gp is not None:
         if not isinstance(gp, dict):

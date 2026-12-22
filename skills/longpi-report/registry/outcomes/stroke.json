@@ -113,8 +113,104 @@
  "evidence": {
   "quote": "Figure 1 Incidence Rates of CVD, CHD, and Stroke by Sex and Age Groups Across 262 Surveillance Sites in China, 2023",
   "url": "https://www.jacc.org/doi/pdf/10.1016/j.jacc.2025.08.060",
-  "verified_at": "2026-11-18",
+  "verified_at": "2026-12-22",
   "verifier": "evidence/scripts/build_outcomes.py",
   "numbers_verified": true
+ },
+ "mortality_share": {
+  "by_sex_age": [
+   {
+    "sex": "M",
+    "age_lo": 30,
+    "age_hi": 34,
+    "share": 0.02024
+   },
+   {
+    "sex": "M",
+    "age_lo": 35,
+    "age_hi": 44,
+    "share": 0.10891
+   },
+   {
+    "sex": "M",
+    "age_lo": 45,
+    "age_hi": 54,
+    "share": 0.13442
+   },
+   {
+    "sex": "M",
+    "age_lo": 55,
+    "age_hi": 64,
+    "share": 0.15382
+   },
+   {
+    "sex": "M",
+    "age_lo": 65,
+    "age_hi": 74,
+    "share": 0.19738
+   },
+   {
+    "sex": "M",
+    "age_lo": 75,
+    "age_hi": 84,
+    "share": 0.25449
+   },
+   {
+    "sex": "M",
+    "age_lo": 85,
+    "age_hi": 99,
+    "share": 0.18412
+   },
+   {
+    "sex": "F",
+    "age_lo": 30,
+    "age_hi": 34,
+    "share": 0.02256
+   },
+   {
+    "sex": "F",
+    "age_lo": 35,
+    "age_hi": 44,
+    "share": 0.13039
+   },
+   {
+    "sex": "F",
+    "age_lo": 45,
+    "age_hi": 54,
+    "share": 0.18403
+   },
+   {
+    "sex": "F",
+    "age_lo": 55,
+    "age_hi": 64,
+    "share": 0.21335
+   },
+   {
+    "sex": "F",
+    "age_lo": 65,
+    "age_hi": 74,
+    "share": 0.23724
+   },
+   {
+    "sex": "F",
+    "age_lo": 75,
+    "age_hi": 84,
+    "share": 0.2548
+   },
+   {
+    "sex": "F",
+    "age_lo": 85,
+    "age_hi": 99,
+    "share": 0.17206
+   }
+  ],
+  "source": "Lv B, Song G, Jing F, et al. Mortality from cerebrovascular diseases in China: Exploration of recent and future trends. Chin Med J 2024;137:588-595. doi:10.1097/CM9.0000000000002760. Liu J, Qi J, Yin P, et al. Cardiovascular Disease Mortality — China, 2019. China CDC Weekly 2021;3(15):323-326. doi:10.46234/ccdcw2021.087. 全因死亡率：UN WPP 2024，2019 年",
+  "source_keys": [
+   "pmcid:PMC10932538",
+   "pmcid:PMC8393177"
+  ],
+  "year": 2019,
+  "derived": true,
+  "quality_zh": "卒中死亡占全部死亡的比例 = 分年龄死亡率 ÷ WPP 2019 年全因死亡率。年龄曲线取 2019 年死因监测的脑血管病分年龄死亡率，整体乘 1.148（全国标化率 130.0 ÷ 该曲线的标化率 113.2），再按男女标化率之比 158.1/103.8 = 1.523 拆分男女（假定各年龄相同、男女人时相等）；≤34 岁组用于 30–34 岁，≥85 岁组用于 85–99 岁。只用于把多基因风险折算到总死亡风险。"
  }
 }

@@ -1,0 +1,50 @@
+{
+ "key": "pmcid:PMC8393177",
+ "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8393177/",
+ "fetched_at": "2026-12-22T17:48:54+00:00",
+ "sha256": "e3024f5f3712b79307c36cf01fee0e325a89885a74b3619e40b9d456de76bc7d",
+ "bytes": 952,
+ "retrieval": "not downloadable by script here; text = excerpt of the article taken with a web reader, stored at evidence/outcomes/excerpts/pmcid_PMC8393177.txt; sha256 is of the excerpt bytes",
+ "citation": "Liu J, Qi J, Yin P, et al. Cardiovascular Disease Mortality — China, 2019. China CDC Weekly 2021;3(15):323-326. doi:10.46234/ccdcw2021.087.",
+ "licence": "see article page; figures used are published surveillance statistics",
+ "data_year": 2019,
+ "text": "Source: Liu J, Qi J, Yin P, Liu Y, You J, Lin L, Zhou M, Wang L. Cardiovascular Disease Mortality — China, 2019. China CDC Weekly 2021;3(15):323-326. doi:10.46234/ccdcw2021.087. PMC8393177.\nRetrieval note: table rows below were read from the article PDF through a web reader on 2026-12-22 (this environment cannot reach PMC with a script). Row labels and numbers are as printed in Table 1. The running text gives 142.1 as the age-standardized rate of ischemic heart disease; Table 1 gives 111.4, and 142.1 is the female mortality rate in the same row, so the table is used.\n\n[Table 1, mortality and age-standardized mortality rate (ASMR) in China, 2019; columns: Cause | Both | Male | Female]\nIschemic heart diseases, mortality rate (per 100,000) | 147.3 | 152.1 | 142.1\nIschemic heart diseases, ASMR (per 100,000) | 111.4 | 128.6 | 94.7\nStroke, mortality rate (per 100,000) | 171.6 | 189.7 | 153.3\nStroke, ASMR (per 100,000) | 130.0 | 158.1 | 103.8\n",
+ "checks": [
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "111.4",
+   "found": true,
+   "context": "Ischemic heart diseases, ASMR (per 100,000) | 111.4 | 128.6 | 94.7"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "128.6",
+   "found": true,
+   "context": "Ischemic heart diseases, ASMR (per 100,000) | 111.4 | 128.6 | 94.7"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "94.7",
+   "found": true,
+   "context": "Ischemic heart diseases, ASMR (per 100,000) | 111.4 | 128.6 | 94.7"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "130.0",
+   "found": true,
+   "context": "Stroke, ASMR (per 100,000) | 130.0 | 158.1 | 103.8"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "158.1",
+   "found": true,
+   "context": "Stroke, ASMR (per 100,000) | 130.0 | 158.1 | 103.8"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "103.8",
+   "found": true,
+   "context": "Stroke, ASMR (per 100,000) | 130.0 | 158.1 | 103.8"
+  }
+ ]
+}

@@ -139,12 +139,12 @@ def fact_sheet(out: dict) -> str:
     r = out["results"]
     la = r["longpi_age"]
     ix = r["index120"]
-    lines = [f"# LongPi 事实表（数据截至 {r['as_of']}）", "",
+    lines = [f"# LongPi 事实表（数据截至 {r['as_of']}{'，新版算法，后台试算' if r.get('model') == 2 else ''}）", "",
              f"- 日历年龄 {la['chrono']}；LongPi Age 中位 {la['value']['median']}（80% 区间 {la['value']['p10']}–{la['value']['p90']}）；"
              f"差值 {la['delta']['median']:+}（{la['delta']['p10']:+} 至 {la['delta']['p90']:+}）",
              f"- 时钟层 {str(la['clock_delta']['median']) + ' 年' if la['clock']['measured'] else '未测（没有血液检测，只加宽区间）'}；"
              f"甲基化 {format(la['methylation_delta']['median'], '+') + ' 年（' + la['methylation']['clock'] + ' 已计入）' if la['methylation']['counted'] else '未计入（只加宽区间）'}；"
-             f"功能领域合计 {la['function_delta']['median']:+} 年；系数组 {la['coef_set']}",
+             f"{'身体各项' if r.get('model') == 2 else '功能领域'}合计 {la['function_delta']['median']:+} 年；系数组 {la['coef_set']}",
              f"- PhenoAge 测量 {len(la['clock']['phenoage_points'])} 次；当前差值估计 {la['clock']['gap_now_mean']:+}±{la['clock']['gap_now_sd']} 岁；"
              f"PhenoAge 差值 1 岁 ≈ {la['clock']['years_per_gap_year_central']} 风险等效年",
              f"- LongPi Pace：{la['pace'].get('status')}（n={la['pace']['n']}，跨度 {la['pace']['span_years']} 年，信息增益 {la['pace'].get('info_gain')}，还需约 {la['pace'].get('more_annual_tests_needed')} 次年度体检）"
@@ -158,7 +158,10 @@ def fact_sheet(out: dict) -> str:
         lines.append(f"- {p['date']}：PhenoAge {p['phenoage']}，参考 {p['ref_phenoage']}，差值 {p['gap']:+}（单次噪声 ±{p['noise_sd']}"
                      + ("，CRP 补入" if p["crp_imputed"] else "") + "）")
     tot = (ix.get("behavior") or {}).get("total_index")
-    lines += ["", f"## 120 指数：总分 {tot['median'] if tot else ix['weighted_index']['median']}（身体状态加权 {ix['weighted_index']['median']}"
+    if r.get("model") == 2:
+        lines += _index_facts(ix)
+    else:
+        lines += ["", f"## 120 指数：总分 {tot['median'] if tot else ix['weighted_index']['median']}（身体状态加权 {ix['weighted_index']['median']}"
                   + (f" + 持续行为 {ix['behavior']['behavior_points']:+}" if tot else "") + f"；情景权重 {ix['weights']}；下列各情景只含身体状态）"]
     for k, s in ix["scenarios"].items():
         lines.append(f"- {k} {s['name']}：指数 {s['index']['median']}（{s['index']['p10']}–{s['index']['p90']}）；期望寿命 {s['life_exp']['median']}（人群 {s['ref_life_exp']}）；"
@@ -170,17 +173,7 @@ def fact_sheet(out: dict) -> str:
                          f"获益概率 {iv['p_benefit']}；Δ120 {iv['d_index_central']['median']:+}；证据 {iv['evidence']}")
         else:
             lines.append(f"- [{iv['id']}] {iv['name']}：证据 {iv['evidence']}，不估算")
-    mt = la["methylation"]
-    lines += ["", "## 甲基化"]
-    if mt["counted"]:
-        lines.append(f"- {mt['clock']} {mt['value']}（{mt['date']}，采样时 {mt['age_at_test']} 岁）；相对 NHANES 参考的加速 {mt['accel']:+} 年；"
-                     f"按其他指标预期 {mt['expected_accel']:+} 年；超出预期 {mt['resid']:+} 年 → 计入 {la['methylation_delta']['median']:+} 年")
-    else:
-        omics_clocks = [r["name"] for r in ((r.get("extension") or {}).get("omics_results") or []) if r["code"].startswith("LP:clock.")]
-        lines.append(f"- 未计入：{'现有报告是 ' + '、'.join(x['clock_type'] or '未注明' for x in mt['provided_not_counted']) + '，不是 GrimAge2 / GrimAge' if mt.get('provided_not_counted') else ('没有 GrimAge2 / GrimAge（已有 ' + '、'.join(omics_clocks) + '，见组学结果与定性佐证）' if omics_clocks else '没有甲基化检测')}；"
-                     f"没测时这一块相当于 LongPi Age ±{mt['unmeasured_sd_years']} 年（1 个标准差）的不确定")
-    lines.append(f"- NHANES：GrimAge2 在 LongPi 之外每 1 个标准差 HR {mt['nhanes']['hr_per_sd_resid']}，C 指数 +{mt['nhanes']['c_gain']}；"
-                 "其他时钟：" + "；".join(f"{k} {v['hr_per_sd_resid']}" for k, v in mt["not_counted"].items()))
+    lines += _omics_facts(la) if r.get("model") == 2 else _methylation_facts(r, la)
     dv = r["data_value"]
     lines += ["", f"## 让结果更准（数据完整度 {dv['completeness_pct']}%）",
               f"- 80% 区间宽度：只知道年龄性别 {dv['width_none']} 岁（±{dv['width_none'] / 2:.1f}）→ 现在 {dv['width_now']} 岁（±{dv['width_now'] / 2:.1f}）"
@@ -190,7 +183,7 @@ def fact_sheet(out: dict) -> str:
                      f"费用 {g['cost']}；{g['effort']}" + (f"；还能：{g['also']}" if g.get("also") else ""))
     if dv.get("small_items"):
         lines.append("- 收窄不足 0.1 岁（不展示）：" + "、".join(dv["small_items"]))
-    lines.append("- 不改变 LongPi Age 但有用的数据：" + "；".join(f"{o['what']}{'（已有）' if o['have'] else ''}：{o['use']}" for o in dv["other_uses"]))
+    lines.append(f"- {'公式不计入' if r.get('model') == 2 else '不改变 LongPi Age '}但有用的数据：" + "；".join(f"{o['what']}{'（已有）' if o['have'] else ''}：{o['use']}" for o in dv["other_uses"]))
     alt = la.get("clock_alternative")
     flagged = [p for p in la["clock"]["phenoage_points"] if p.get("flags") or p.get("left_out")]
     if flagged or la["clock"].get("excluded_tests"):
@@ -222,6 +215,59 @@ def fact_sheet(out: dict) -> str:
     lines += ["", "## 输入缺口", "- " + "；".join(r.get("missing_domains", [])) if r.get("missing_domains") else ""]
     lines += _facts_112(r)
     return "\n".join(lines)
+
+
+def _methylation_facts(r: dict, la: dict) -> List[str]:
+    lines: List[str] = []
+    mt = la["methylation"]
+    lines += ["", "## 甲基化"]
+    if mt["counted"]:
+        lines.append(f"- {mt['clock']} {mt['value']}（{mt['date']}，采样时 {mt['age_at_test']} 岁）；相对 NHANES 参考的加速 {mt['accel']:+} 年；"
+                     f"按其他指标预期 {mt['expected_accel']:+} 年；超出预期 {mt['resid']:+} 年 → 计入 {la['methylation_delta']['median']:+} 年")
+    else:
+        omics_clocks = [r["name"] for r in ((r.get("extension") or {}).get("omics_results") or []) if r["code"].startswith("LP:clock.")]
+        lines.append(f"- 未计入：{'现有报告是 ' + '、'.join(x['clock_type'] or '未注明' for x in mt['provided_not_counted']) + '，不是 GrimAge2 / GrimAge' if mt.get('provided_not_counted') else ('没有 GrimAge2 / GrimAge（已有 ' + '、'.join(omics_clocks) + '，见组学结果与定性佐证）' if omics_clocks else '没有甲基化检测')}；"
+                     f"没测时这一块相当于 LongPi Age ±{mt['unmeasured_sd_years']} 年（1 个标准差）的不确定")
+    lines.append(f"- NHANES：GrimAge2 在 LongPi 之外每 1 个标准差 HR {mt['nhanes']['hr_per_sd_resid']}，C 指数 +{mt['nhanes']['c_gain']}；"
+                 "其他时钟：" + "；".join(f"{k} {v['hr_per_sd_resid']}" for k, v in mt["not_counted"].items()))
+    return lines
+
+
+def _omics_facts(la: dict) -> List[str]:
+    """Model 2: every omics reading that counts, what was left out, and the host model's part."""
+    om, h = la["omics"], la["host_llm"]
+    out = ["", "## 组学（只计在血液和体征之外多出来的信息，重复的只算一次）"]
+    out += [f"- {x['name']} {x['value']}（{x['date']}）：比同龄人 {x['deviation']:+}，按其他检测预期 {x['expected_deviation']:+}，多出 {x['residual']:+} → {x['years']:+} 年" for x in om["items"]]
+    out += [f"- 未计入 {x['name']}：{x['why']}" for x in om["left_out"]]
+    if not om["items"]:
+        out.append(f"- 没有可以计入的组学；没测时这一块相当于 LongPi Age ±{om['unmeasured_sd_years']} 年（1 个标准差）的不确定")
+    out += ["", "## 公式与 AI 预测的合成", f"- 公式 {la['formula']['value']['median']} 岁（80% 区间 {la['formula']['value']['p10']}–{la['formula']['value']['p90']}）"]
+    if h["used"]:
+        out.append(f"- AI 独立预测 {h['n_valid']} 次，中位 {h['value']} 岁（{', '.join(str(x) for x in h['runs'])}），权重 {h['weight']}，合成 {la['value']['median']} 岁")
+        out += [f"- AI 的理由（{'偏老' if x['direction'] == 'older' else '偏年轻'}）：{x['why']}（{'、'.join(x['items'])}）" for x in h["reasons"]]
+        if h["review"]:
+            out.append(f"- ⚠ {h['review_why']}")
+    else:
+        out.append(f"- {h['note']}")
+    return out
+
+
+def _index_facts(ix: dict) -> List[str]:
+    """Model 2: the three stretches and every factor of the 120 Index."""
+    b = ix["behavior"]
+    out = ["", f"## 120 指数：总分 {ix['weighted_index']['median']}（{ix['weighted_index']['p10']}–{ix['weighted_index']['p90']}）= 身体现状 {b['state_index']} + 习惯、基因和环境 {b['behavior_points']:+}；"
+               f"能改的习惯今天都改到目标：{ix['if_changed']['median']}"]
+    out += [f"- {w['name']}：{w['index']['median']}；今天开始改变 {w['index_if_changed']['median']}" for w in ix["windows"]]
+    for f in ix["factors"]:
+        if f["answered"]:
+            out.append(f"- {f['name']}（{f['current']}）：{f['points']:+} 分" + (f"；改为“{f['target']}”约 {f['points_if_changed']:+} 分" if f["points_if_changed"] else "")
+                       + (f"；{'；'.join(f['notes'])}" if f["notes"] else ""))
+        elif f["points_if_changed"]:
+            out.append(f"- {f['name']}：没有填写；做到“{f['target']}”约 {f['points_if_changed']:+} 分")
+    h = ix["host_llm"]
+    if h["used"]:
+        out.append(f"- AI 预测今后 {h['years']} 年死亡概率 {h['value']}%（公式 {h['risk_formula']}%，同龄人 {h['risk_peers']}%），权重 {h['weight']}，只影响前 {h['years']} 年")
+    return out
 
 
 def _pc(x):
@@ -284,7 +330,7 @@ def _facts_112(r: dict) -> List[str]:
                        + (f"；可补充 {'、'.join(x['name'] for x in d['missing_inputs'][:4])}" if d.get("missing_inputs") else "")
                        + (f"；{'；'.join(d['notes'])}" if d.get("notes") else ""))
     b = (r.get("index120") or {}).get("behavior")
-    if b:
+    if b and r.get("model") != 2:
         out += ["", f"## 120 指数：身体状态 {b['state_index']} + 持续行为 {b['behavior_points']:+} = {b['total_index']['median']}（{b['total_index']['p10']}–{b['total_index']['p90']}）"]
         out += [f"- 已计分：{x['name']} {x['points']:+.1f} 分（风险 ×{x['hr']}）" + (f"；{'；'.join(x['notes'])}" if x.get("notes") else "") for x in b["behaviors"]]
         out += [f"- 可加分：{g['name']}" + (f"（目标 {g['target']}）坚持 {g['min_weeks']} 周后" if g.get("target") is not None else "：按指南按期完成后")

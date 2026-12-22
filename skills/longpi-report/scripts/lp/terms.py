@@ -639,8 +639,9 @@ class ExtModel:
     term seeded by (that integer, term id) - adding or removing a term never changes the draws of another term.
     One coefficient z per term is shared by all its outcomes."""
 
-    def __init__(self, model, reg: Optional[dict] = None):
+    def __init__(self, model, reg: Optional[dict] = None, life_kinds: Tuple[str, ...] = ("state", "exposure")):
         self.m = model
+        self.life_kinds = life_kinds          # model 2 counts body states only (lp.state_age)
         self.reg = reg or RG.load()
         self.terms = match(model, self.reg)
         self.counted = [T for T in self.terms if T.status == "counted"]
@@ -658,8 +659,8 @@ class ExtModel:
         self.life_offset = _OFFSET_CACHE[key]
 
     def life_terms(self) -> List[Term]:
-        """Terms that enter LongPi Age: state/exposure with an all-cause effect."""
-        return [T for T in self.counted if T.kind in ("state", "exposure") and "all_cause" in T.coef]
+        """Terms that enter LongPi Age: state/exposure (`life_kinds`) with an all-cause effect."""
+        return [T for T in self.counted if T.kind in self.life_kinds and "all_cause" in T.coef]
 
     def behavior_terms(self) -> List[Term]:
         return [T for T in self.counted if T.kind == "behavior" and ("all_cause" in T.coef or (T.screening and "screen" in T.coef))]

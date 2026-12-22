@@ -1,0 +1,62 @@
+{
+ "key": "pmcid:PMC10932538",
+ "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10932538/",
+ "fetched_at": "2026-12-22T17:48:54+00:00",
+ "sha256": "35528176f51a4e1fd92dcf6c5f054863a849f9af09461fce9f4d59dd62555128",
+ "bytes": 829,
+ "retrieval": "not downloadable by script here; text = excerpt of the article taken with a web reader, stored at evidence/outcomes/excerpts/pmcid_PMC10932538.txt; sha256 is of the excerpt bytes",
+ "citation": "Lv B, Song G, Jing F, et al. Mortality from cerebrovascular diseases in China: Exploration of recent and future trends. Chin Med J 2024;137:588-595. doi:10.1097/CM9.0000000000002760.",
+ "licence": "see article page; figures used are published surveillance statistics",
+ "data_year": 2019,
+ "text": "Source: Lv B, Song G, Jing F, Li MY, Zhou H, Li WJ, Lin JC, Yu SY, Wang J, Cao XY, Tian CL. Mortality from cerebrovascular diseases in China: Exploration of recent and future trends. Chin Med J 2024;137:588-595. doi:10.1097/CM9.0000000000002760. PMC10932538.\nRetrieval note: table rows below were read from the PMC article page through a web reader on 2026-12-22 (this environment cannot reach PMC with a script). Row labels and numbers are as printed; confidence intervals and the 2013 and AAPC columns are left out.\n\n[Table 1, cerebrovascular disease mortality, cause of death monitoring datasets, 2019; columns: Characteristics | Mortality 2019 (1/100,000)]\nCrude | 149.6\nAge adjusted | 113.2\n≤34 | 1.5\n35–44 | 13.0\n45–54 | 43.0\n55–64 | 125.1\n65–74 | 419.3\n75–84 | 1483.4\n≥85 | 4611.3\nMale | 137.7\nFemale | 90.4\n",
+ "checks": [
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "13.0",
+   "found": true,
+   "context": "35-44 | 13.0"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "43.0",
+   "found": true,
+   "context": "45-54 | 43.0"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "125.1",
+   "found": true,
+   "context": "55-64 | 125.1"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "419.3",
+   "found": true,
+   "context": "65-74 | 419.3"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "1483.4",
+   "found": true,
+   "context": "75-84 | 1483.4"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "113.2",
+   "found": true,
+   "context": "Age adjusted | 113.2"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "1.5",
+   "found": true,
+   "context": "≤34 | 1.5"
+  },
+  {
+   "term": "mortality_share:chd+stroke",
+   "number": "4611.3",
+   "found": true,
+   "context": "≥85 | 4611.3"
+  }
+ ]
+}

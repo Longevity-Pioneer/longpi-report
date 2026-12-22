@@ -35,7 +35,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from . import clinical, clock, domains as DM, mortality as M, observations as OB, params as PR, registry as RG, terms as TM
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-ENGINE_VERSION = "1.1.2"
+ENGINE_VERSION = "1.1.3"
 MILESTONES = (80, 90, 100, 110, 120)
 
 
@@ -609,9 +609,10 @@ def run(person: dict, derived: dict, n_draws: int = 2000, seed: int = 20261024) 
     res["asks_default"] = default_asks(m, res)
     from . import systems as SY   # engine 1.1.1: the same terms regrouped by body system; uses no random numbers
     res["system_ages"] = SY.compute(m, draws)
-    from . import disease as DS, index120 as IX   # engine 1.1.2
+    from . import disease as DS, index120 as IX, v2 as V2   # engine 1.1.2; 1.1.3: model 2 next to it
     res["diseases"] = DS.compute(m, draws)
     res["index120"]["behavior"] = IX.compute(m, draws, res)
+    res["v2"] = V2.compute(m, derived, res, ivs, core, seed)
     return res
 
 
@@ -669,10 +670,8 @@ FLAG_ACTION = {"acute_inflammation": (True, "急性炎症（hs-CRP 高于 10 mg/
                "rbc_abnormal": (["mcv", "rdw"], "红细胞指标异常（MCV 或 RDW 超出参考范围，如缺铁、贫血恢复期），不计入 MCV、RDW")}
 
 
-def clock_alternative(m: Model, derived: dict, seed: int, n: int = 800) -> Optional[dict]:
-    """LongPi Age if the flagged blood tests are handled as the flag suggests (main result unchanged).
-
-    Shown next to the main number so a reader sees how much an illness- or anaemia-period test moves it."""
+def flagged_handled(m: Model) -> Optional[Tuple[dict, List[dict]]]:
+    """The person with each flagged blood test handled as its flag suggests, and what was changed; None without flags."""
     flagged = [p for p in m.pheno if p["flags"]]
     if not flagged:
         return None
@@ -688,6 +687,17 @@ def clock_alternative(m: Model, derived: dict, seed: int, n: int = 800) -> Optio
             elif lab.get("clock_exclude") is not True:
                 lab["clock_exclude"] = sorted(set(lab.get("clock_exclude") or []) | set(how))
             changes.append({"date": p["date"], "flag": f, "action": why})
+    return person, changes
+
+
+def clock_alternative(m: Model, derived: dict, seed: int, n: int = 800) -> Optional[dict]:
+    """LongPi Age if the flagged blood tests are handled as the flag suggests (main result unchanged).
+
+    Shown next to the main number so a reader sees how much an illness- or anaemia-period test moves it."""
+    handled = flagged_handled(m)
+    if not handled:
+        return None
+    person, changes = handled
     alt = Model(person, derived, n_draws=n, seed=seed + 7)
     lrs = [alt.log_r(alt.draw()) for _ in range(n)]
     pt = math.log(_point_R(lrs)) / alt.b
@@ -856,6 +866,26 @@ def _genetics_public(g: dict) -> dict:
     return out
 
 
+def sensitive_codes(m: Model) -> Callable[[str], bool]:
+    """Genetic codes that must not surface (in any list or request) unless the person chose to see them."""
+    reg, prefs = m.ext.reg, m.ext.prefs
+    hidden_codes = {T.spec["input"]["code"] for T in m.ext.terms if T.status == "hidden"}
+    opt_in_codes = {(sp.get("input") or {}).get("code", "").upper() for sp in list(reg["terms"].values()) + list(reg["qualitative"].values())
+                    if sp.get("disclosure") == "opt_in"}
+
+    def sensitive(code: str) -> bool:
+        c = (code or "").strip()
+        cu = c.upper()
+        if c in hidden_codes:
+            return True
+        if not prefs["secondary_findings"] and (cu.startswith("LP:MONOGENIC:") or cu.startswith("HGNC:")):
+            return True
+        if not prefs["show_opt_in"] and (cu.startswith("LP:APOE") or cu in opt_in_codes):
+            return True
+        return False
+    return sensitive
+
+
 def ext_summary(m: Model, draws: List[dict]) -> dict:
     """New (registry) terms as they apply to this person: counted terms with years, and why the others are not counted."""
     reg = m.ext.reg
@@ -891,22 +921,7 @@ def ext_summary(m: Model, draws: List[dict]) -> dict:
                     row["years_per_year"] = round(T.coef["all_cause"][0] * beta * T.slope / m.b, 3)
         rows.append(row)
     qual = []
-    prefs = m.ext.prefs
-    hidden_codes = {T.spec["input"]["code"] for T in m.ext.terms if T.status == "hidden"}
-    opt_in_codes = {(sp.get("input") or {}).get("code", "").upper() for sp in list(reg["terms"].values()) + list(reg["qualitative"].values())
-                    if sp.get("disclosure") == "opt_in"}
-
-    def sensitive(code: str) -> bool:
-        """Genetic codes that must not surface (in any list) unless the person chose to see them."""
-        c = (code or "").strip()
-        cu = c.upper()
-        if c in hidden_codes:
-            return True
-        if not prefs["secondary_findings"] and (cu.startswith("LP:MONOGENIC:") or cu.startswith("HGNC:")):
-            return True
-        if not prefs["show_opt_in"] and (cu.startswith("LP:APOE") or cu in opt_in_codes):
-            return True
-        return False
+    prefs, sensitive = m.ext.prefs, sensitive_codes(m)
     observed = {c for c in m.obs.by_code if not sensitive(c)}
     for q in reg["qualitative"].values():
         qc = q.get("input", {}).get("code", "")
@@ -975,6 +990,12 @@ def trajectory(m: Model) -> dict:
         sd = statistics.pstdev(x / mm.b for x in lrs)
         pts.append({"date": p["date"], "age": round(mm.age, 1), "longpi_age": round(mm.age + gap, 1), "delta": round(gap, 2),
                     "sd": round(sd, 2), "noise_sd": cfg["obs_sd_years"], "t": decimal_year(d)})
+    return pace_summary(m, pts)
+
+
+def pace_summary(m: Model, pts: List[dict]) -> dict:
+    """LongPi Pace from the yearly points: a shrunken straight line through the gaps, and when it can be reported."""
+    cfg = m.pp["pace"]
     out = {"n": len(pts), "min_n": cfg["min_n"], "min_info_gain": cfg["min_info_gain"]}
     span = (pts[-1]["t"] - pts[0]["t"]) if len(pts) >= 2 else 0.0
     out["span_years"] = round(span, 1)

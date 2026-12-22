@@ -15,8 +15,9 @@ description: >-
 把一个人的体检、可穿戴、连续血糖、家庭血压、基因、甲基化等数据，变成一份和 LongPi Demo 同样结构的
 网页报告：总览、数据、疾病风险、前沿生物分析、干预、方法六个页签。
 
-**分工**：数字全部由脚本算（可复现、可检验）；Claude 负责读资料、整理输入、写叙述、向用户解释。
-不要自己估算 LongPi Age、120 指数或干预效果，也不要改写脚本给出的数字。
+**分工**：现版的数字全部由脚本算（可复现、可检验）；Claude 负责读资料、整理输入、写叙述、向用户解释。
+新版（1.1.3，后台试算）由公式和 host LLM（运行本 Skill 的模型）共同预测：host LLM 只在第 4a 步作预测，答案由脚本核对、按固定权重合成。
+除这一步外，不要自己估算 LongPi Age、120 指数或干预效果，也不要改写脚本给出的数字。
 
 只需要 Python 3.9+ 标准库。
 
@@ -28,6 +29,8 @@ description: >-
 
 ```bash
 python3 <SKILL>/scripts/longpi_report.py check   person.json                 # 检查输入
+python3 <SKILL>/scripts/longpi_report.py host-input  person.json -o host_input.json --texts runs   # 新版：host LLM 要读的资料，每次预测一个文件
+python3 <SKILL>/scripts/longpi_report.py host-output host_input.json answers.json --person person.json   # 新版：核对答案并写回 person.json
 python3 <SKILL>/scripts/longpi_report.py compute person.json -o results.json # 计算（约 30 秒；第一次读大的 Apple 导出另需几分钟）
 python3 <SKILL>/scripts/longpi_report.py facts   results.json                # 写叙述用的事实表
 python3 <SKILL>/scripts/longpi_report.py render  results.json narrative.json -o report.html
@@ -42,7 +45,7 @@ python3 <SKILL>/scripts/longpi_report.py demo    -o /tmp/longpi_demo         # �
 - 可穿戴导出：Apple 健康"导出所有健康数据"的 `export.xml`；其他品牌导出的 CSV
 - 连续血糖（CGM）导出 CSV、家庭血压记录、饮食或用餐时间记录
 - 基因检测报告、甲基化/生物年龄报告；有二级数据更好：基因组 VCF 或芯片原始文件、甲基化 β 值矩阵、蛋白组/代谢组定量表、宏基因组丰度表
-- 问卷：性别、出生年月、城市/农村、南方/北方；吸烟（从不/已戒+戒烟年份/正在吸）；饮酒（每周大约喝什么、多少）；
+- 问卷：性别、出生年月、城市/农村、南方/北方；吸烟（从不/已戒/正在吸，哪一年开始、每天几支、哪一年戒的）；饮酒（每周大约喝什么、多少）；
   平时睡几个小时；已确诊疾病；在用药物；父母兄弟姐妹的重大疾病及发病年龄
 
 不需要姓名、身份证号；用一个代号（如 U01）即可。
@@ -77,8 +80,16 @@ python3 <SKILL>/scripts/longpi_report.py demo    -o /tmp/longpi_demo         # �
 `check` 会报单位错误、超出常见范围的数（多半是单位填错）、缺失的关键项。缺项不影响出报告：
 没测的项目按同龄人的分布计入，只让区间变宽。补哪一项能让区间缩多少，`compute` 后的补测清单里有数字。
 
+### 4a. host LLM 预测（新版，后台试算；必须在 compute 之前）
+1. `host-input` 生成 `runs/age_1.md` 到 `age_5.md`、`runs/index_1.md` 到 `index_5.md`。文件里没有公式的结果，身体年龄的文件里也没有习惯和基因：都由脚本去掉，不要自己补进去。
+2. 每个文件独立预测一次，按文件里写明的 JSON 格式作答。每次都当作第一次看到这份资料：不看 results.json，不参考前一次的答案。能开新的子任务时，每次开一个，只给它那一个文件。
+3. 写成 `answers.json`：`{"model": "模型名称", "age": [5 个答案], "index": [5 个答案]}`，原样照抄，不取平均、不修改。
+4. 运行 `host-output`。它核对数值范围和引用的行号，至少 3 次有效才采用；不足时补做缺的那几次。资料改过以后，旧的预测自动作废，要重新做。
+5. 不做这一步也能 `compute`：新版只用公式结果，并注明“还没有 host LLM 的预测”。
+
 ### 4. 计算
 `compute` 输出 results.json；`facts` 打印事实表——写叙述时引用的所有数字都从这里抄。
+新版结果在 `results.v2`，和现版并排。报告正文用现版；只有长寿师要看新版时才加 `compute --model 2`（事实表和页面随之换成新版），并说明新版还在后台试算、没有通过回测。
 
 ### 5. 写 narrative.json
 - 疾病风险卡：10 年风险、终身风险和同龄人群的数字只从事实表"疾病风险"一节抄；等级仍按 `references/risk_rules.md` 的指南阈值判断，两者一起写。
@@ -137,3 +148,5 @@ python3 <SKILL>/scripts/longpi_report.py demo    -o /tmp/longpi_demo         # �
 - **区间与数据完整度**：没测的项目（包括没有血液检测、没有 GrimAge2）按同龄人分布计入，只加宽区间。
   补测清单逐项算"做了以后区间缩多少"；数据完整度 =（只知道年龄性别时的区间 − 现在的区间）÷（只知道年龄性别时的区间 − 全部做完的区间）。
 - **干预**：随机对照试验的指标变化 × 依从性，放进同一模型；D 级证据不给数值。
+- **新版（1.1.3，后台试算）**：LongPi Age 只看身体现状（血液、体征、组学、影像、确诊疾病），吸烟、饮酒、睡眠、运动、基因和环境只进 120 指数。
+  LongPi Age = 公式年龄 + w ×（host LLM 预测 − 公式年龄）；120 指数看未来 10 年、30 年和到 120 岁三段，习惯的影响随时间累积、改掉后逐年消退。详见 `references/model_v2.md`。

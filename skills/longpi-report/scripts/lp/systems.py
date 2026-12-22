@@ -104,9 +104,10 @@ def _sources(sp: dict) -> str:
     return "；".join(found)
 
 
-def _years(lhs: List[float], b: float, nd: int = 2) -> dict:
+def _years(lhs: List[float], b: float, nd: int = 2, centred: bool = False) -> dict:
+    """Years with the 80% interval. Point: log mean exp (model 1), or the mean of draws centred on the peers (model 2)."""
     from .engine import q
-    pt = math.log(statistics.fmean(math.exp(x) for x in lhs)) / b
+    pt = (statistics.fmean(lhs) if centred else math.log(statistics.fmean(math.exp(x) for x in lhs))) / b
     return {"median": round(pt, nd), "p10": round(q([x / b for x in lhs], 0.1), nd), "p90": round(q([x / b for x in lhs], 0.9), nd)}
 
 
@@ -130,9 +131,11 @@ def _vendor_organs(m) -> Optional[dict]:
             "organs": {str(k): float(v) for k, v in r["organs"].items()}}
 
 
-def compute(m, draws: List[dict]) -> dict:
+def compute(m, draws: List[dict], centred: bool = False) -> dict:
+    from functools import partial
     from .engine import gap_loghr
     sp, b = spec(), m.b
+    _years = partial(globals()["_years"], centred=centred)
     n = len(draws)
     dom_lh = {did: [d["parts"][did] for d in draws] for did in m.specs}
     # ---- analyte terms of the blood clock

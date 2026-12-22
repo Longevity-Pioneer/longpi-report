@@ -1,0 +1,2 @@
+source_key,locator,kind,name,sex,age_lo,age_hi,row_label,column,value,unit
+pmcid:PMC10932538,"Table 1, cerebrovascular disease mortality, cause of death m",scalar,asmr,,,,Age adjusted,1,113.2,per_100k

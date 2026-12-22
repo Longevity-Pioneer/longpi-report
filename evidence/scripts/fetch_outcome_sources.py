@@ -5,9 +5,9 @@ For each source the script downloads the article page, records sha256 of the dow
 the title plus the cells of the tables the outcome definitions use (one row per line, cells joined by " | ").
 Numbers in registry/outcomes/*.json are checked against this text by build_outcomes.py.
 
-One publisher (JACC) refuses scripted downloads; for it the text is the excerpt file in
-evidence/outcomes/excerpts/ (taken from the article PDF's text layer by a web reader) and sha256 is that of the
-excerpt bytes. The record says so in `retrieval`.
+Sources a script cannot download (one publisher refuses it; two articles were read where PMC was out of reach) are kept
+as excerpt files in evidence/outcomes/excerpts/, taken with a web reader; sha256 is then that of the excerpt bytes. The
+record says so in `retrieval`.
 
 Usage:  python3 evidence/scripts/fetch_outcome_sources.py [--only KEY ...]
 """
@@ -85,6 +85,17 @@ SOURCES = {
     "pmid:26086181": dict(  # Yuan et al. 2016, four-region Chinese cohort; abstract only (subscription article)
         url="https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:26086181%20AND%20SRC:MED&resultType=core&format=json",
         abstract=True, licence="abstract only (publisher copyright; article behind subscription)", year=2001),
+    # added with model 2: death shares of coronary heart disease and stroke (polygenic scores in the 120 Index)
+    "pmcid:PMC10932538": dict(
+        url="https://pmc.ncbi.nlm.nih.gov/articles/PMC10932538/", excerpt=True,
+        citation="Lv B, Song G, Jing F, et al. Mortality from cerebrovascular diseases in China: Exploration of recent and future "
+                 "trends. Chin Med J 2024;137:588-595. doi:10.1097/CM9.0000000000002760.",
+        licence="see article page; figures used are published surveillance statistics", year=2019),
+    "pmcid:PMC8393177": dict(
+        url="https://pmc.ncbi.nlm.nih.gov/articles/PMC8393177/", excerpt=True,
+        citation="Liu J, Qi J, Yin P, et al. Cardiovascular Disease Mortality — China, 2019. China CDC Weekly 2021;3(15):323-326. "
+                 "doi:10.46234/ccdcw2021.087.",
+        licence="see article page; figures used are published surveillance statistics", year=2019),
 }
 
 
@@ -166,7 +177,7 @@ def build_record(key: str, spec: dict) -> dict:
         p = EXCERPTS / (safe_key(key) + ".txt")
         raw = p.read_bytes()
         text = raw.decode("utf-8")
-        retrieval = ("publisher blocks scripted download; text = excerpt of the article PDF text layer taken with a web reader, "
+        retrieval = ("not downloadable by script here; text = excerpt of the article taken with a web reader, "
                      "stored at evidence/outcomes/excerpts/" + p.name + "; sha256 is of the excerpt bytes")
     else:
         for attempt in range(4):  # PMC occasionally serves a page without the article body; retry
