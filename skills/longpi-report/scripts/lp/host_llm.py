@@ -118,12 +118,16 @@ def _fmt(o: dict) -> str:
     return f"{v} {_clean(o['unit'], 20)}" if o.get("unit") and o["unit"] not in ("category", "indicator", "0/1", "years_since") else v
 
 
-def record_rows(m, params: dict, names: Optional[Dict[str, str]] = None) -> List[dict]:
+def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = None) -> List[dict]:
     """Every item of the person's record as {kind, layer, item, text, read}; `read` = the formula has a term for it, or the
-    item says nothing beyond "normal". Genetic results the person did not choose to see are left out altogether."""
+    item says nothing beyond "normal". Genetic results the person did not choose to see are left out altogether.
+
+    `names` gives items their display names. A host that passes it also decides what may be shown: a code named null, and
+    a local code (LONGPI:) it does not name, are left out with their values, because a local code repeats a report's own
+    words and only the host can tell whether those identify somebody."""
     from .engine import sensitive_codes
     from .schema import OPT_IN_WORDS, SECONDARY_WORDS
-    known, host, person = dict(_names(), **(names or {})), params["host_llm"], m.person
+    known, host, person = dict(_names(), **{c: n for c, n in (names or {}).items() if n}), params["host_llm"], m.person
     sensitive, prefs = sensitive_codes(m), m.ext.prefs
     unwanted = [w.lower() for w in (() if prefs["show_opt_in"] else OPT_IN_WORDS) + (() if prefs["secondary_findings"] else SECONDARY_WORDS)]
     major = tuple("ICD10:" + x for x in host["major_diseases"])
@@ -139,6 +143,8 @@ def record_rows(m, params: dict, names: Optional[Dict[str, str]] = None) -> List
         rows.append({"kind": kind, "layer": layer if kind == "state" else kind, "item": item, "text": text, "code": code, "read": read})
 
     for code, obs in by.items():
+        if names is not None and not names.get(code) and (code in names or code.startswith("LONGPI:")):
+            continue
         label = _clean(known.get(code) or (code[7:] if code.startswith("LONGPI:") else code), 60)
         obs = sorted(obs, key=lambda o: o.get("datetime") or "", reverse=True)
         kind = kind_of(code, label, obs[0].get("method") or "", params)
@@ -215,14 +221,14 @@ def peers_risk20(m) -> float:
     return 1 - M.at_age(m.ages, m.s_ref[m.scen["central"]], m.age + 20)
 
 
-def build_input(m, params: dict, names: Optional[Dict[str, str]] = None) -> dict:
+def build_input(m, params: dict, names: Optional[Dict[str, Optional[str]]] = None) -> dict:
     """The two requests: instructions, header, rows, and the order of the rows for each run. The orders are seeded by the
     content, so the same record always gives the same requests."""
     h, rows, sex = params["host_llm"], record_rows(m, params, names), "男" if m.sex == "M" else "女"
     head = f"{sex}性，实际年龄 {m.age:.1f} 岁，资料截至 {m.at.isoformat()}。"
     heads = {"age": head, "index": f"{head}中国同龄{sex}性今后 {h['index_years']} 年的死亡概率是 {100 * peers_risk20(m):.1f}%。"}
     out = {"schema": INPUT_SCHEMA, "prompt_version": h["prompt_version"], "runs": h["runs"],
-           "names": {o["code"]: names[o["code"]] for o in m.obs.items if names and o["code"] in names}}
+           "names": None if names is None else {o["code"]: names[o["code"]] for o in m.obs.items if o["code"] in names}}
     for task in TASKS:
         mine, omitted = _fit([r for r in rows if task == "index" or r["kind"] == "state"], h)
         body = [{"id": f"r{i + 1}", "layer": r["layer"], "item": r["item"], "read": r["read"],
@@ -247,7 +253,7 @@ def request_text(part: dict, run: int) -> str:
 
 def prediction(pack: dict, answers: dict, model: str, answered_at: Optional[str] = None) -> dict:
     """person["host_prediction"] from the request and the raw answers {"age": [...], "index": [...]}, nothing changed."""
-    out = {"schema": ANSWER_SCHEMA, "model": _clean(model, 60), "prompt_version": pack["prompt_version"], "names": pack.get("names") or {}}
+    out = {"schema": ANSWER_SCHEMA, "model": _clean(model, 60), "prompt_version": pack["prompt_version"], "names": pack.get("names")}
     if answered_at:
         out["answered_at"] = answered_at
     for task in TASKS:
@@ -285,7 +291,7 @@ def limits(m, params: dict, task: str) -> Tuple[float, float]:
     return (max(1.0, m.age - gap), m.age + gap) if task == "age" else (0.01, 99.9)
 
 
-def read_answers(m, params: dict, names: Optional[Dict[str, str]] = None) -> dict:
+def read_answers(m, params: dict, names: Optional[Dict[str, Optional[str]]] = None) -> dict:
     """Checked answers of person["host_prediction"]: {"age": {...} | None, "index": {...} | None, "note": why not}.
 
     An answer counts only for the record it was given: the request is built again and its hash compared, so a prediction

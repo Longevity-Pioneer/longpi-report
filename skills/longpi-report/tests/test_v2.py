@@ -349,6 +349,26 @@ class HostModel(unittest.TestCase):
             self.assertNotIn(w, quiet)
             self.assertIn(w, open_)
 
+    def test_host_decides_which_local_items_are_shown(self):
+        """A local code repeats the report's own words, so with a list of names only the named ones are listed."""
+        rows = [{"code": "LONGPI:同型半胱氨酸", "value": 14.2, "unit": "umol/L", "method": "lab", "datetime": "2026-10-10"},
+                {"code": "LONGPI:张三的备注", "value": "已复核", "method": "lab", "datetime": "2026-10-10"},
+                {"code": "LP:mvpa_min_week", "value": 90, "unit": "min/week", "method": "self_report", "datetime": "2026-10-10"}]
+        P, p = SA.params(), with_observations(self, rows)
+        text = lambda names: json.dumps([HL.build_input(model(p, 20), P, names)[t]["rows"] for t in ("age", "index")], ensure_ascii=False)
+        open_, named = text(None), text({"LONGPI:同型半胱氨酸": "同型半胱氨酸", "LP:mvpa_min_week": None})
+        for w, here in (("同型半胱氨酸", True), ("张三", False), ("90 min/week", False), ("收缩压", True)):
+            self.assertIn(w, open_)
+            self.assertEqual(w in named, here, w)
+        pack = HL.build_input(model(p, 20), P, {})
+        self.assertNotIn("LONGPI", json.dumps(pack["index"]["rows"]))
+        self.assertEqual(pack["names"], {})
+        row = [r["id"] for r in pack["age"]["rows"]][:1]
+        doc = HL.prediction(pack, {"age": [{"age": 50, "low": 45, "high": 55, "reasons": [{"rows": row, "direction": "older", "why": "x"}]}] * 5}, "test")
+        self.assertIsNotNone(HL.read_answers(model(dict(p, host_prediction=doc), 20), P)["age"])                      # the same rows are rebuilt
+        doc["names"] = None
+        self.assertIsNone(HL.read_answers(model(dict(p, host_prediction=doc), 20), P)["age"])
+
     def test_order_of_rows_changes_between_runs_only(self):
         pack = HL.build_input(model(full(), 20), SA.params())["age"]
         self.assertEqual(len({tuple(o) for o in pack["orders"]}), 5)
