@@ -111,11 +111,11 @@ def _check(person: dict, base: Path) -> dict:
         if w.get(k) and not (base / w[k]).exists():
             errors.append(f"wearables.{k} 指向的文件不存在：{w[k]}")
     clocks = {"grimage2": "GrimAge2", "grimage": "GrimAge", "dunedinpace": "DunedinPACE", "dnam phenoage": "DNAm PhenoAge",
-              "first_generation": "first_generation", "unknown": "unknown"}
+              "phenoage": "DNAm PhenoAge", "hannum": "Hannum", "horvath": "Horvath", "first_generation": "first_generation", "unknown": "unknown"}
     for r in person.get("methylation") or []:
         ct = str(r.get("clock_type", "")).strip().lower()
         if ct not in clocks:
-            warn.append(f"甲基化 {r.get('date', '')}：clock_type「{r.get('clock_type', '')}」不认识，可选 " + "、".join(clocks.values()) + "；按不计入处理")
+            warn.append(f"甲基化 {r.get('date', '')}：clock_type「{r.get('clock_type', '')}」不认识，可选 " + "、".join(dict.fromkeys(clocks.values())) + "；按不计入处理")
         elif clocks[ct] in ("GrimAge2", "GrimAge") and r.get("bio_age") is None:
             warn.append(f"甲基化 {r.get('date', '')}：写了 {clocks[ct]} 但没有数值（bio_age），不能计入")
     missing = []

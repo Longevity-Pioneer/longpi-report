@@ -238,7 +238,9 @@ def validate(person, base: Optional[Path] = None) -> Tuple[List[str], List[str]]
                     elif ("LP:" + k) in rng and not (rng["LP:" + k][0] <= v <= rng["LP:" + k][1]):
                         errors.append(f"imaging[{i}].measures.{k}={v} 不在合理范围 {rng['LP:' + k]}")
     for i, r in enumerate(_list_of_dicts(person, "methylation", errors)):
-        for k, (lo, hi) in (("bio_age", (5, 130)), ("chrono_age", (10, 110))):
+        # DunedinPACE is years of ageing per year (about 1), every other clock is an age
+        pace = str(r.get("clock_type", "")).strip().lower() == "dunedinpace"
+        for k, (lo, hi) in (("bio_age", _ranges()["LP:clock.dunedinpace"] if pace else (5, 130)), ("chrono_age", (10, 110))):
             if r.get(k) is not None and (not finite(r[k]) or not (lo <= r[k] <= hi)):
                 errors.append(f"methylation[{i}].{k}={r[k]!r} 不在 {lo}–{hi}")
     hp = person.get("host_prediction")

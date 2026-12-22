@@ -170,6 +170,18 @@ class Omics(unittest.TestCase):
         self.assertLess(both, 1.35 * g2)
         self.assertLess(self.gap(GrimAge2=expected - 8), base)
 
+    def test_dunedinpace_is_a_rate_not_an_age(self):
+        """It is read off a report like every other clock, so the input check must take a value near 1."""
+        from lp import schema as SC
+        for value, errors in ((0.82, 0), (1.05, 0), (45, 1), ("1.0", 1)):
+            p = full(methylation=[{"clock_type": "DunedinPACE", "bio_age": value, "date": "2026-10-10"}])
+            self.assertEqual(len(SC.check(p, SKILL)["errors"]), errors, value)
+        base = state(full()).gap()
+        self.assertGreater(self.gap(DunedinPACE=1.3), base)
+        self.assertLess(self.gap(DunedinPACE=0.8), base)
+        names = [w for w in SC.check(full(methylation=[{"clock_type": t, "bio_age": 50, "date": "2026-10-10"} for t in ("Hannum", "Horvath", "PhenoAge")]), SKILL)["warnings"] if "不认识" in w]
+        self.assertEqual(names, [])
+
     def _with(self, code, value):
         return with_observations(self, [{"code": code, "value": value, "method": "vendor", "datetime": "2026-10-12"}])
 

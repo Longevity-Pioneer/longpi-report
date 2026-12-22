@@ -110,7 +110,7 @@ PhenoAge 需要同一次抽血的前 9 项（albumin 到 wbc）。少 hs-CRP 仍
 
 ## 甲基化
 
-- 每份报告一条：`date`（采样日期）、`vendor`、`clock_type`、`bio_age`（时钟给出的年龄数值）、`chrono_age`（采样时的日历年龄）、`organs`（器官年龄，可选）。
+- 每份报告一条：`date`（采样日期）、`vendor`、`clock_type`、`bio_age`（时钟给出的年龄数值；`DunedinPACE` 是衰老速度，写 1 上下的数，不是岁数）、`chrono_age`（采样时的日历年龄）、`organs`（器官年龄，可选）。
 - `clock_type` 照报告写：`GrimAge2`、`GrimAge`、`DunedinPACE`、`DNAm PhenoAge`；以日历年龄为训练目标的普通"生物学年龄"写 `first_generation`；不清楚写 `unknown`。同一份报告有几个时钟就写几条。
 - **现版只有 `GrimAge2` / `GrimAge` 计入 LongPi Age**，而且要在计算日之前 3 年内采样。新版另计入 `DunedinPACE`、`DNAm PhenoAge`、`Hannum`、`Horvath`：同一份样本的几个时钟互相重复的部分只算一次，所以有几个就都写上。它们在 NHANES 随访里有明显的额外信息；其他时钟和器官年龄只展示在前沿页，增量见 `params.json: methylation.not_counted`。
 - 计入时，先按 NHANES 参考曲线算"加速"，再减去按这个人其他指标预期的加速，剩下的部分才计入，并且按实验室之间可能的系统差异打折（`s_lab` 2.4 岁）。
