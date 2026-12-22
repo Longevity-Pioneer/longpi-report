@@ -332,6 +332,26 @@ class HostModel(unittest.TestCase):
         self.assertIn("基因检测", shown)
         self.assertNotIn("基因检测 结论", shown, "a genetic result the person did not choose to see is left out")
 
+    def test_rows_are_written_in_words(self):
+        """Home readings no observation carries are listed, and codes the model could only guess at are spelled out."""
+        p = with_observations(self, [{"code": "LP:micro.gmwi2", "value": 1.2, "method": "vendor", "datetime": "2026-09-01"},
+                                     {"code": "LP:prot.protage_gap", "value": -2.5, "method": "vendor", "datetime": "2026-09-01"}],
+                              lifestyle={"smoking": {"status": "former"}},
+                              family_history=[{"condition": "糖尿病", "disease_id": "t2d", "relation": "parent"}])
+        few = {"data": {"home_bp_series": [["2026-12-01 07:10", 131, 84], ["2026-12-02 07:05", 128, 82]]}}
+        many = {"wearables": {"home_bp": {"n": 24, "sbp": 127.5, "dbp": 81, "from": "2026-12-01", "to": "2026-12-20"}, "spo2_90d": 95.5},
+                "data": {"cgm_metrics": {"days": 13.6, "mean": 5.82, "cv_pct": 17.4, "titr_3_9_7_8_pct": 95.2}}}
+        text = lambda task, derived={}: "\n".join(r["text"] for r in HL.build_input(EN.Model(p, derived, n_draws=20, seed=5), SA.params())[task]["rows"])
+        self.assertIn("肠道菌群健康指数 GMWI2：1.2", text("age"))
+        self.assertIn("蛋白组年龄（与同龄参考之差）：-2.5", text("age"))
+        self.assertIn("家庭血压：最近 2 次 131/84、128/82 mmHg（2026-12-01 至 2026-12-02）", text("age", few))
+        self.assertIn("家庭血压：24 次平均 127.5/81 mmHg", text("age", many))
+        self.assertIn("手表夜间血氧：近 90 天中位 95.5 %", text("age", many))
+        self.assertIn("连续血糖监测：13.6 天，平均 5.82 mmol/L", text("age", many))
+        self.assertIn("吸烟状态：已戒烟", text("index"))
+        self.assertIn("家族史 2 型糖尿病：父母", text("index"))
+        self.assertNotRegex(text("age") + text("index"), r"LP:|LOINC:")
+
     def test_the_reports_own_reference_range_is_shown(self):
         p = with_observations(self, [{"code": "LP:micro.scfa_butyrate", "value": 1.2, "method": "vendor", "datetime": "2026-09-01", "ref_low": 2.0, "ref_high": 5.0, "judged": "偏低"},
                                      {"code": "LP:micro.other", "value": 4, "method": "vendor", "datetime": "2026-09-01", "ref_high": 5}])

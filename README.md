@@ -80,7 +80,7 @@ python3 scripts/longpi_report.py render  results.json narrative.json -o report.h
 python3 scripts/longpi_report.py host-input  person.json -o host_input.json --texts runs          # 新版：大模型要读的资料
 python3 scripts/longpi_report.py host-output host_input.json answers.json --person person.json    # 新版：核对预测并写回
 python3 scripts/longpi_report.py compute person.json -o results_v2.json --model 2                 # 新版放在最上层
-python3 -m unittest discover -s tests                                 # 106 项测试
+python3 -m unittest discover -s tests                                 # 107 项测试
 ```
 
 合成演示报告见 `skills/longpi-report/examples/output/report.html`。

@@ -88,10 +88,15 @@ ZH = {"albumin": "白蛋白", "creatinine": "肌酐", "glucose": "葡萄糖", "g
       "sbp": "收缩压", "dbp": "舒张压", "pulse": "脉搏", "height_cm": "身高", "weight_kg": "体重", "waist_cm": "腰围", "bmi": "体重指数",
       "vo2max": "最大摄氧量", "grip_kg": "握力", "ggt": "谷氨酰转肽酶", "vitd": "25-羟维生素 D", "apob": "载脂蛋白 B", "lpa": "脂蛋白(a)",
       "cystatin_c": "胱抑素 C", "nt_probnp": "NT-proBNP", "uacr": "尿白蛋白肌酐比", "egfr": "估算肾小球滤过率"}
+# Categories and relations as words: the codes are the person file's own.
+WORDS = {"LP:smoking_status": {"never": "从不吸烟", "former": "已戒烟", "current": "目前吸烟"},
+         "LP:glycemic_status": {"normal": "正常", "prediabetes": "糖尿病前期", "diabetes": "糖尿病"}}
+RELATIONS = {"father": "父亲", "mother": "母亲", "brother": "兄弟", "sister": "姐妹", "son": "儿子", "daughter": "女儿", "sibling": "兄弟姐妹",
+             "parent": "父母", "child": "子女"}
 
 
-def _names() -> Dict[str, str]:
-    """Display names of the standard codes: checkup items, registry terms, the project's own codes."""
+def _names(params: dict) -> Dict[str, str]:
+    """Display names of the standard codes: checkup items, registry terms, the project's own codes, the omics readouts."""
     from . import observations as OB, registry as RG
     cm, out = OB.codes(), {}
     for sec in ("labs", "vitals", "anthropometrics", "fitness", "wearables"):
@@ -102,6 +107,9 @@ def _names() -> Dict[str, str]:
         if c and not t.get("core"):
             out.setdefault(c, t.get("name_zh"))
     out.update({k: v.split("（")[0] for k, v in cm["lp_codes"].items() if "<" not in k})
+    for v in params["omics"]["variables"].values():
+        out.update({c: v["name_zh"] for c in v.get("codes", [])})
+        out.update({c: f"{v['name_zh']}（与同龄参考之差）" for c in v.get("gap_codes", [])})
     return out
 
 
@@ -117,6 +125,8 @@ def _state_text(s, params: dict, limit: int = 300) -> str:
 
 
 def _fmt(o: dict) -> str:
+    if o["code"] in WORDS:
+        return WORDS[o["code"]].get(o["value"]) or _clean(o["value"], 60)
     v = f"{o['value']:.4g}" if isinstance(o["value"], float) else _clean(o["value"], 60)
     return f"{v} {_clean(o['unit'], 20)}" if o.get("unit") and o["unit"] not in ("category", "indicator", "0/1", "years_since") else v
 
@@ -129,6 +139,26 @@ def _reference(o: dict) -> str:
     return rng + (f"，报告判断：{judged}" if judged else "")
 
 
+def _home_rows(derived: dict) -> List[Tuple[str, str, bool]]:
+    """What home devices measured of the body and no observation carries: (item, text, the formula reads it)."""
+    w, d, out = (derived or {}).get("wearables") or {}, (derived or {}).get("data") or {}, []
+    hb, series = w.get("home_bp"), d.get("home_bp_series") or []
+    if hb:
+        out.append(("家庭血压", f"家庭血压：{hb['n']} 次平均 {hb['sbp']:.4g}/{hb['dbp']:.4g} mmHg（{hb['from']} 至 {hb['to']}）", True))
+    elif series:
+        last = series[-MAX_HISTORY:]
+        out.append(("家庭血压", f"家庭血压：最近 {len(last)} 次 {'、'.join(f'{s:.4g}/{b:.4g}' for _, s, b in last)} mmHg（{last[0][0][:10]} 至 {last[-1][0][:10]}）", True))
+    g = d.get("cgm_metrics")
+    if g:
+        out.append(("连续血糖监测", f"连续血糖监测：{g['days']:.3g} 天，平均 {g['mean']:.3g} mmol/L，变异系数 {g['cv_pct']:.3g}%，3.9–7.8 mmol/L 占 {g['titr_3_9_7_8_pct']:.3g}%", False))
+    if w.get("spo2_90d") is not None:
+        out.append(("夜间血氧", f"手表夜间血氧：近 90 天中位 {w['spo2_90d']:.4g} %", False))
+    if w.get("breathing_dist_90d"):
+        b = w["breathing_dist_90d"]
+        out.append(("夜间呼吸紊乱", f"手表夜间呼吸紊乱：每小时中位 {b['median']:.4g} 次，较高的夜晚 {b['p90']:.4g} 次（近 90 天，{b['nights']} 晚）", False))
+    return out
+
+
 def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = None) -> List[dict]:
     """Every item of the person's record as {kind, layer, item, text, read}; `read` = the formula has a term for it, or the
     item says nothing beyond "normal". Genetic results the person did not choose to see are left out altogether.
@@ -138,7 +168,9 @@ def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = Non
     words and only the host can tell whether those identify somebody."""
     from .engine import sensitive_codes
     from .schema import OPT_IN_WORDS, SECONDARY_WORDS
-    known, host, person = dict(_names(), **{c: n for c, n in (names or {}).items() if n}), params["host_llm"], m.person
+    from . import registry as RG
+    diseases = {k: v.get("name_zh") for k, v in RG.load()["outcomes"].items()}
+    known, host, person = dict(_names(params), **{c: n for c, n in (names or {}).items() if n}), params["host_llm"], m.person
     sensitive, prefs = sensitive_codes(m), m.ext.prefs
     words = [w.lower() for w in (() if prefs["show_opt_in"] else OPT_IN_WORDS) + (() if prefs["secondary_findings"] else SECONDARY_WORDS)]
     unwanted = lambda text: any(w in text.lower() for w in words)
@@ -166,7 +198,9 @@ def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = Non
             if obs[0]["value"] != 1:
                 continue
             if code.startswith("LP:fh:"):
-                add(kind, layer, f"家族史 {code[6:]}", f"家族史 {code[6:]}：{'、'.join(sorted({str(o.get('relation') or '亲属') for o in obs}))}", code, True)
+                who = "、".join(sorted({RELATIONS.get(o.get("relation"), "亲属") for o in obs}))
+                item = f"家族史 {diseases.get(code[6:]) or code[6:]}"
+                add(kind, layer, item, f"{item}：{who}", code, True)
                 continue
             name = _state_text(diagnoses.get(code), params, 60) if kind == "state" else _clean(diagnoses.get(code), 60)
             when = f"，{obs[0]['datetime'][:7]}" if obs[0].get("datetime") else ""
@@ -180,6 +214,8 @@ def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = Non
                 fl = o.get("flags") or []
                 parts.append(f"{_fmt(o)}（{(o.get('datetime') or '日期不详')[:10]}{'，急性期' if 'acute_illness' in fl else ''}{'，用药期间' if 'treated' in fl else ''}{_reference(o)}）")
         add(kind, layer, label, f"{label}：" + "；此前 ".join(parts), code, code in read_codes)
+    for item, text, read in _home_rows(getattr(m, "derived", None)):
+        add("state", "clinical", item, text, "home:" + item, read)
     # A clock or an organ age is another algorithm's output: the model may consult it, but it does not make the model's
     # answer worth more weight, whether the formula reads that clock or not.
     for r in person.get("methylation") or []:
