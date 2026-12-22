@@ -30,8 +30,8 @@ PROMPTS = SKILL_DIR / "references" / "host_prompts"
 INPUT_SCHEMA, ANSWER_SCHEMA = "longpi.host-input/1", "longpi.host-prediction/1"
 LAYER_ZH = {"clinical": "化验与体征", "epigenetic": "甲基化", "proteomic": "蛋白组", "metabolomic": "代谢组", "microbiome": "肠道菌群",
             "imaging": "影像", "disease": "确诊疾病", "medication": "用药"}
-KIND_ZH = {"state": "身体现状", "habit": "习惯与自述", "gene": "基因与家族史", "environment": "环境"}
-KEEP_FIRST = ("disease", "medication", "clinical", "imaging", "epigenetic", "habit", "gene", "environment", "proteomic", "metabolomic", "microbiome")
+KIND_ZH = {"state": "身体现状", "habit": "习惯与自述", "gene": "基因与家族史", "environment": "环境", "risk": "检测机构的风险评估"}
+KEEP_FIRST = ("disease", "medication", "clinical", "imaging", "epigenetic", "habit", "gene", "environment", "proteomic", "metabolomic", "microbiome", "risk")
 MAX_HISTORY, MAX_TEXT = 5, 160
 TASKS = {"age": ("age", ("older", "younger")), "index": ("death_risk_20y_percent", ("higher", "lower"))}
 
@@ -39,8 +39,9 @@ TASKS = {"age": ("age", ("older", "younger")), "index": ("death_risk_20y_percent
 # ----------------------------------------------------------------------------- what kind of information an item is
 
 def kind_of(code: str, label: str, method: str, params: dict) -> str:
-    """'state', 'habit', 'gene' or 'environment'. Items without a standard code are read by their name; a self-reported
-    answer is never a body state, whatever it is called. A diagnosis is a body state even when self-reported."""
+    """'state', 'habit', 'gene', 'environment' or 'risk'. Items without a standard code are read by their name; a
+    self-reported answer is never a body state, whatever it is called, and neither is a disease risk a vendor computed.
+    A diagnosis is a body state even when self-reported."""
     part, host, c = params["partition"], params["host_llm"], code.strip()
     if any(c.startswith(p) for p in part["environment_code_prefixes"]):
         return "environment"
@@ -57,6 +58,8 @@ def kind_of(code: str, label: str, method: str, params: dict) -> str:
         return "habit"
     if any(c.startswith(p) for p in part["state_code_prefixes"]):
         return "state"
+    if method != "self_report" and re.search(host["risk_words"], name, re.I):
+        return "risk"
     return "habit" if method == "self_report" else "state"
 
 
@@ -141,7 +144,6 @@ def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = Non
     unwanted = lambda text: any(w in text.lower() for w in words)
     major = tuple("ICD10:" + x for x in host["major_diseases"])
     read_codes = {c for sp in params["omics"]["variables"].values() for c in sp.get("codes", []) + sp.get("gap_codes", [])}
-    read_types = {t.lower() for sp in params["omics"]["variables"].values() for t in sp.get("clock_types", [])}
     diagnoses = {"ICD10:" + str(c.get("icd10") or "").strip().upper().replace("ICD10:", ""): c.get("name") for c in person.get("conditions") or []}
     by: Dict[str, List[dict]] = {}
     for o in m.obs.items:
@@ -178,11 +180,13 @@ def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = Non
                 fl = o.get("flags") or []
                 parts.append(f"{_fmt(o)}（{(o.get('datetime') or '日期不详')[:10]}{'，急性期' if 'acute_illness' in fl else ''}{'，用药期间' if 'treated' in fl else ''}{_reference(o)}）")
         add(kind, layer, label, f"{label}：" + "；此前 ".join(parts), code, code in read_codes)
+    # A clock or an organ age is another algorithm's output: the model may consult it, but it does not make the model's
+    # answer worth more weight, whether the formula reads that clock or not.
     for r in person.get("methylation") or []:
-        t, d = _clean(r.get("clock_type"), 40) or "未注明类型", str(r.get("date") or "日期不详")[:10]
+        t, d = _clean(r.get("clock_type"), 40), str(r.get("date") or "日期不详")[:10]
         if r.get("bio_age") is not None:
-            add("state", "epigenetic", t, f"甲基化时钟 {t}：{float(r['bio_age']):.4g}（{d}）", "methylation:" + t, t.lower() in read_types)
-        # another algorithm's output: the model may consult it, but it does not make the model's answer worth more weight
+            named = t and t.lower() not in ("unknown", "first_generation")
+            add("state", "epigenetic", t if named else "生物学年龄", f"{f'甲基化时钟 {t}' if named else '检测机构给出的生物学年龄'}：{float(r['bio_age']):.4g}（{d}）", "methylation:" + t, True)
         for organ, age in (r.get("organs") or {}).items():
             add("state", "epigenetic", f"{_clean(organ, 20)}年龄", f"检测机构给出的{_clean(organ, 20)}年龄：{float(age):.4g} 岁（{d}）", "organ:" + str(organ), True)
     for im in person.get("imaging") or []:

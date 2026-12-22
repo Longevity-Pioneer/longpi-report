@@ -582,6 +582,7 @@
   ],
   "habit_words": "吸烟|抽烟|戒烟|烟龄|烟草|尼古丁|可替宁|二手烟|伐尼克兰|饮酒|喝酒|酒精摄入|酒量|戒酒|睡眠(?!呼吸)|入睡|熬夜|运动(?!平板|负荷|心肺|试验|神经)|锻炼|健身|步数|久坐|饮食|膳食|吃饭|咖啡|压力自评|cotinine|nicotine|varenicline|smok|alcohol intake|sleep(?! apn)|exercise|steps",
   "gene_words": "基因|突变|致病变异|致病性变异|变异位点|单核苷酸|遗传|多态|染色体|家族史|单倍型|rs\\d{3,}|\\bPRS\\b|APOE|BRCA|HLA-|genotype|polygenic|pathogenic variant|\\bSNP",
+  "risk_words": "(?:患病|疾病|发病|健康)风险|风险(?:指数|评估|评分|等级)|易感",
   "note_zh": "host LLM 指运行 Skill 的大模型，网站上是 AI Worker 的模型。它只看身体现状，独立预测，不给它公式结果。LongPi Age = 公式年龄 + w ×（host LLM 预测 − 公式年龄）。",
   "major_diseases": [
    "I20",

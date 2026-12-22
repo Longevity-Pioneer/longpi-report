@@ -312,6 +312,15 @@ class HostModel(unittest.TestCase):
         q = full(conditions=[{"name": "冠心病", "icd10": "I25.1"}, {"name": "过敏性鼻炎", "icd10": "J30.4"}])
         self.assertEqual(HL.unread_layers(HL.build_input(model(q, 20), P)["age"]["rows"], P), ["disease"])
 
+    def test_a_vendors_disease_risk_is_not_a_body_state(self):
+        p = with_observations(self, [{"code": "LONGPI:gut/1", "value": 85, "method": "vendor", "datetime": "2026-09-01"},
+                                     {"code": "LONGPI:gut/2", "value": 1.2, "method": "vendor", "datetime": "2026-09-01"}])
+        pack = HL.build_input(model(p, 20), SA.params(), {"LONGPI:gut/1": "肠道菌群 冠心病疾病风险指数", "LONGPI:gut/2": "肠道菌群 丁酸合成能力"})
+        texts = {k: "\n".join(r["text"] for r in pack[k]["rows"]) for k in ("age", "index")}
+        self.assertNotIn("疾病风险指数", texts["age"])
+        self.assertIn("（检测机构的风险评估）肠道菌群 冠心病疾病风险指数：85", texts["index"])
+        self.assertIn("（肠道菌群）肠道菌群 丁酸合成能力：1.2", texts["age"])
+
     def test_written_conclusions_go_to_their_own_layer(self):
         p = full(imaging=[{"date": "2026-10-10", "type": "肠道菌群检测", "finding": "多样性偏低"}, {"date": "2026-10-10", "type": "基因检测", "finding": "2 型糖尿病风险较高"},
                           {"date": "2026-10-10", "type": "基因检测 结论", "finding": "阿尔茨海默病遗传风险较高；体重易增加"},
