@@ -17,6 +17,8 @@ from typing import Dict, List, Optional
 from . import host_llm as HL, index_v2 as IX, omics as OM, state_age as SA, systems as SY
 
 HABIT_ASK = "120 Index 需要这一项，不影响 LongPi Age。"
+LUNG_TESTS = ("FEV1", "肺功能", "20150-9", "19926-5", "19870-5", "19876-2")       # by name, or by the LOINC codes of FEV1, FEV1/FVC, FVC
+UNSEEN_YEARS = 10            # smoked at least this long: what it has done to the body should be measured, not assumed
 
 
 def _join_age(m, sm: SA.StateModel, answers: dict) -> dict:
@@ -93,7 +95,19 @@ def _extension(m, sm: SA.StateModel, res: dict) -> dict:
     return out
 
 
-def _asks(m, par: dict, block: dict, missing: List[str]) -> dict:
+def _unseen(sm, ix) -> List[dict]:
+    """Long years of smoking that no measurement of the person shows. The age does not guess at the damage: it says what is
+    missing. A methylation clock shows it; so does a lung function test, which only the host model reads."""
+    f = next(x for x in ix.factors if x.id == "smoking")
+    years = f.extra.get("years_smoked") or 0.0
+    lungs = any(k in f"{o.get('code')} {o.get('name')}".upper() for o in sm.m.obs.items for k in LUNG_TESTS)
+    if years < UNSEEN_YEARS or lungs or any(r["layer"] == "methylation" for r in sm.omics.rows):
+        return []
+    return [{"id": "smoking", "name": f.name, "years": years, "tests": ["DNA 甲基化检测", "肺功能检查"],
+             "note": f"吸烟约 {years:.0f} 年，但没有能反映吸烟影响的检测，LongPi Age 可能偏低"}]
+
+
+def _asks(m, par: dict, block: dict, missing: List[str], unseen: List[dict]) -> dict:
     """The default "please add" list with this model's wording; unanswered habits are asked for the 120 Index."""
     from .engine import default_asks
     out, menu = default_asks(m, block), m.pp["data_menu"]["actions"]
@@ -104,6 +118,7 @@ def _asks(m, par: dict, block: dict, missing: List[str]) -> dict:
     if smoking.get("status") in ("former", "current") and not (smoking.get("start") or smoking.get("start_year")):
         extra.append({"item": "补充吸烟经过：哪一年开始、每天几支、哪一年戒的", "when": "今天", "how": [],
                       "why": "吸烟对未来的影响随烟龄累积。" + HABIT_ASK})
+    extra += [{"item": " 或 ".join(x["tests"]), "when": "下次体检", "how": [], "why": x["note"] + "。"} for x in unseen]
     out["items"] = out["items"][:-1] + extra + out["items"][-1:]
     return out
 
@@ -160,7 +175,8 @@ def compute(m, derived: dict, res: dict, ivs: List[dict], core: List[dict], seed
     }
     missing = [k for k in m.specs if k not in sm.ids and k not in m.I.values]
     block["missing_habits"] = [m.specs[k]["name_zh"] for k in missing]
-    block["asks_default"] = _asks(m, sm.par, block, missing)
+    age["unseen"] = _unseen(sm, ix)
+    block["asks_default"] = _asks(m, sm.par, block, missing, age["unseen"])
     return {"model": 2, "status": sm.par["status"], "params_version": sm.par["version"], "calibration": sm.cal["status"], "results": block}
 
 

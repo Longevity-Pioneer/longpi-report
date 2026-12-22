@@ -168,8 +168,10 @@ class IndexModel:
         yrs = h.get("years")
         words = {None: "", "never": "从不吸烟", "current": f"目前吸烟，约 {_span(yrs)}", "former": "已戒烟" if yrs is None else
                  f"吸了约 {_span(yrs)}，已戒 {_span(h['since_quit'])}"}[h["status"]]
+        since = h.get("since_quit")
         return Factor("smoking", "吸烟", "habit", now, change or None, known, words, "今天开始戒烟" if change else "", h["notes"],
-                      expressed_share=round(seen, 2) if known else None)
+                      expressed_share=round(seen, 2) if known else None, years_smoked=None if yrs is None or not known else round(yrs, 1),
+                      years_since_quit=None if since is None else round(since, 1))
 
     # ------------------------------------------------------------------------------------------------ alcohol, sleep
     def _level(self, did: str, x: Optional[dict]) -> Tuple[List[List[float]], List[tuple]]:
@@ -277,9 +279,10 @@ class IndexModel:
                     change.append(flat(TM.normalised(sp, eff, tgt, m.sex, m.age, c)))
             if T is not None:
                 notes = [x for x in T.notes if "自述" in x or "中介" in x]
-            unit = {"ext.mvpa": "每周 {:.0f} 分钟", "ext.resistance": "每周 {:.1f} 次"}.get(sp["id"], "{:.1f} " + str(sp["input"].get("unit") or ""))
+            unit = {"ext.mvpa": "每周 {} 分钟", "ext.resistance": "每周 {} 次"}.get(sp["id"], "{} " + str(sp["input"].get("unit") or ""))
+            words = lambda x: unit.format(f"{x:.0f}" if sp["id"] == "ext.mvpa" else f"{x:.1f}".removesuffix(".0"))
             out.append(Factor(sp["id"], sp["name_zh"], "habit", now, change if better else None, T is not None,
-                              "" if T is None else unit.format(T.level), unit.format(tgt) if better else "", notes))
+                              "" if T is None else words(T.level), words(tgt) if better else "", notes))
         return out
 
     # ------------------------------------------------------------------------------------------------ genes, environment

@@ -116,6 +116,25 @@ class HabitsAreNotAge(unittest.TestCase):
         self.assertGreater(len(a["index"]["rows"]), len(b["index"]["rows"]))
 
 
+class SmokingThatNoTestShows(unittest.TestCase):
+    """The age does not guess at the damage of long smoking: it says that no test shows it, until one is done."""
+
+    def unseen(self, p):
+        block = run(p)["v2"]["results"]
+        said = any("LongPi Age 可能偏低" in x["why"] for x in block["asks_default"]["items"])
+        self.assertEqual(said, bool(block["longpi_age"]["unseen"]))
+        return block["longpi_age"]["unseen"]
+
+    def test_named_until_measured(self):
+        long = HABITS["thirty years"]
+        self.assertEqual([(x["id"], x["years"]) for x in self.unseen(full(lifestyle=long))], [("smoking", 30.5)])
+        for habit in ("one month", "never"):
+            self.assertEqual(self.unseen(full(lifestyle=HABITS[habit])), [], habit)
+        self.assertEqual(self.unseen(full(lifestyle=long, methylation=[{"clock_type": "GrimAge2", "bio_age": 60, "date": "2026-10-10"}])), [])
+        breath = [{"code": "LOINC:20150-9", "value": 2.9, "unit": "L", "method": "lab", "datetime": "2026-06-01"}]
+        self.assertEqual(self.unseen(with_observations(self, breath, lifestyle=long)), [])
+
+
 class BodyIsAge(unittest.TestCase):
     def gap(self, **change):
         p = full()
