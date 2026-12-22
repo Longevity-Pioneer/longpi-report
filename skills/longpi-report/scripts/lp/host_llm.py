@@ -371,9 +371,10 @@ def read_answers(m, params: dict, names: Optional[Dict[str, Optional[str]]] = No
         if len(good) < h["min_valid_runs"]:
             notes.append(f"{zh}的预测只有 {len(good)} 次有效，至少要 {h['min_valid_runs']} 次")
             continue
-        vals = [x["value"] for x in good]
+        bias = float(h.get("bias_years", 0.0)) if task == "age" else 0.0     # what the backtest found the average person is told too much
+        vals = [x["value"] - bias for x in good]
         mid = statistics.median(vals)
-        best = min(good, key=lambda x: abs(x["value"] - mid))
+        best = min(good, key=lambda x: abs(x["value"] - bias - mid))
         out[task] = {"value": round(mid, 2), "runs": [round(v, 2) for v in vals], "n_valid": len(good), "n_rejected": len(bad),
                      "rejected_why": sorted(set(bad)), "spread": round(statistics.pstdev(vals), 2), "sha256": part["sha256"],
                      "reasons": [dict(r, items=[name[i] for i in r["rows"]]) for r in best["reasons"]], "unread": unread_layers(rows, params)}

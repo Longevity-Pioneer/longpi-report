@@ -409,6 +409,14 @@ class HostModel(unittest.TestCase):
         for bad in (None, [], "x", {"schema": "other"}):
             self.assertIsNone(read(bad)["age"])
 
+    def test_the_average_offset_is_taken_out(self):
+        P, p = SA.params(), full()
+        pack = HL.build_input(model(p, 20), P)
+        p["host_prediction"] = HL.prediction(pack, {"age": [{"age": v, "reasons": [{"rows": ["r1"], "direction": "older", "why": "x"}]} for v in (47, 50, 49, 48, 51)]}, "m")
+        told = {b: HL.read_answers(model(p, 20), dict(P, host_llm=dict(P["host_llm"], bias_years=b)))["age"] for b in (0.0, 1.5)}
+        self.assertEqual((told[0.0]["value"], told[1.5]["value"]), (49, 47.5))
+        self.assertEqual(told[1.5]["runs"], [45.5, 48.5, 47.5, 46.5, 49.5])
+
     def test_far_answer_is_flagged(self):
         p = full()
         p["host_prediction"] = answers(p, age=65)

@@ -125,6 +125,7 @@ skills/longpi-report/        Skill 本体（运行时）
 evidence/                    证据流水线，可由公共数据完整复现
   scripts/                   数据下载、生命表、NHANES 校准与验证、甲基化分析、情景历史、敏感性分析、动作库构建
   literature/                文献参数核实记录（原句、DOI、PMID）
+  backtest/                  新版算法里 host LLM 权重的回测方案、出题和判定脚本
   results/                   校准、验证与敏感性分析结果
 docs/                        方法学白皮书、技术文档、图表
 ```

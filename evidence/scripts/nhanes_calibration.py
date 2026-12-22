@@ -29,6 +29,7 @@ warnings.filterwarnings("ignore")
 BANDS = [(20, 29), (30, 39), (40, 49), (50, 59), (60, 69), (70, 79), (80, 85)]
 KNOTS = (-5.0, 5.0)
 CAUSAL = {"bp", "lipid", "smoking", "alcohol"}
+CORE = ("l_bp", "l_rhr", "l_adiposity", "l_glucose", "l_smoking")   # domains nearly everybody in NHANES has
 PRIOR_SD = 0.30   # prior on c_d = 1 for domains NHANES cannot calibrate well
 
 
@@ -132,22 +133,24 @@ def prepare(src, pheno_src):
     return d
 
 
-def final_coefs(d, prefix=""):
-    """Coefficients for the engine, estimated on data frame d."""
-    res = {}
-    core = ["l_bp", "l_rhr", "l_adiposity", "l_glucose", "l_smoking"]
+def final_coefs(d, core=CORE, habits=True):
+    """Coefficients for the engine, estimated on data frame d. With `habits` off (model 2, nhanes_state_calibration.py)
+    smoking is not in `core`, and sleep and alcohol are left out as well."""
+    res, core = {}, list(core)
     g = d.dropna(subset=["gap"] + core)
     j = cox(g, ["age", "male", "g_lo", "g_mid", "g_hi"] + core)
     res["joint_with_clock"] = j
-    gs = d.dropna(subset=["gap", "l_sleep"] + core)
-    js = cox(gs, ["age", "male", "g_lo", "g_mid", "g_hi"] + core + ["l_sleep"])
-    res["joint_with_clock_sleep"] = js
+    if habits:
+        gs = d.dropna(subset=["gap", "l_sleep"] + core)
+        js = cox(gs, ["age", "male", "g_lo", "g_mid", "g_hi"] + core + ["l_sleep"])
+        res["joint_with_clock_sleep"] = js
     w = d.dropna(subset=core)
     jw = cox(w, ["age", "male"] + core)
     res["joint_without_clock"] = jw
-    ws = d.dropna(subset=core + ["l_sleep"])
-    jws = cox(ws, ["age", "male"] + core + ["l_sleep"])
-    res["joint_without_clock_sleep"] = jws
+    if habits:
+        ws = d.dropna(subset=core + ["l_sleep"])
+        jws = cox(ws, ["age", "male"] + core + ["l_sleep"])
+        res["joint_without_clock_sleep"] = jws
     crf = d.dropna(subset=["gap", "l_crf"] + core)
     res["crf_with_clock"] = cox(crf, ["age", "male", "g_mid"] + core + ["l_crf"]) if len(crf) > 500 else None
     crfw = d.dropna(subset=["l_crf"] + core)
@@ -183,11 +186,16 @@ def final_coefs(d, prefix=""):
         return {"value": 1.0, "sd": 0.1, "rule": "causal", "nhanes": e, "basis": "causal effect size (trials or genetics), coefficient 1"}
 
     wc = {"rhr": overlap(j, "l_rhr"), "glucose": overlap(j, "l_glucose"), "adiposity": overlap(j, "l_adiposity"),
-          "sleep": capped(js, "l_sleep"), "crf": capped(res["crf_with_clock"], "l_crf"), "muscle": capped(None, None),
-          "bp": causal(j, "l_bp"), "smoking": causal(j, "l_smoking"), "lipid": causal(res["ldl_with_clock"], "l_lipid"), "alcohol": causal()}
+          "crf": capped(res["crf_with_clock"], "l_crf"), "muscle": capped(None, None),
+          "bp": causal(j, "l_bp"), "lipid": causal(res["ldl_with_clock"], "l_lipid")}
     woc = {"rhr": capped(jw, "l_rhr"), "glucose": overlap(jw, "l_glucose"), "adiposity": overlap(jw, "l_adiposity"),
-           "sleep": capped(jws, "l_sleep"), "crf": capped(res["crf_without_clock"], "l_crf"), "muscle": capped(res["grip_without_clock"], "l_muscle"),
-           "bp": causal(jw, "l_bp"), "smoking": causal(jw, "l_smoking"), "lipid": causal(), "alcohol": causal()}
+           "crf": capped(res["crf_without_clock"], "l_crf"), "muscle": capped(res["grip_without_clock"], "l_muscle"),
+           "bp": causal(jw, "l_bp"), "lipid": causal()}
+    if habits:
+        wc.update(sleep=capped(js, "l_sleep"), smoking=causal(j, "l_smoking"), alcohol=causal())
+        woc.update(sleep=capped(jws, "l_sleep"), smoking=causal(jw, "l_smoking"), alcohol=causal())
+    order = ("rhr", "glucose", "adiposity", "sleep", "crf", "muscle", "bp", "smoking", "lipid", "alcohol")
+    wc, woc = ({k: x[k] for k in order if k in x} for x in (wc, woc))
     gap = {"knots": list(KNOTS), "slopes": [round(j[k]["coef"], 5) for k in ("g_lo", "g_mid", "g_hi")],
            "slopes_sd": [round(j[k]["se"], 5) for k in ("g_lo", "g_mid", "g_hi")], "b_age_nhanes": round(j["age"]["coef"], 5)}
     return {"gap": gap, "with_clock": wc, "without_clock": woc}, res
@@ -207,8 +215,8 @@ def score(d, cal, with_clock):
     return lp
 
 
-def validate(dev, val, with_clock, label):
-    cal, _ = final_coefs(dev)
+def validate(dev, val, with_clock, label, **fit):
+    cal, _ = final_coefs(dev, **fit)
     b = cal["gap"]["b_age_nhanes"]
     v = val.copy()
     v["lp_gap"] = score(v, cal, with_clock) / b
