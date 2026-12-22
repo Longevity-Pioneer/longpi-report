@@ -1,0 +1,8 @@
+Source: Liu J, Qi J, Yin P, Liu Y, You J, Lin L, Zhou M, Wang L. Cardiovascular Disease Mortality — China, 2019. China CDC Weekly 2021;3(15):323-326. doi:10.46234/ccdcw2021.087. PMC8393177.
+Retrieval note: table rows below were read from the article PDF through a web reader on 2026-12-22 (this environment cannot reach PMC with a script). Row labels and numbers are as printed in Table 1. The running text gives 142.1 as the age-standardized rate of ischemic heart disease; Table 1 gives 111.4, and 142.1 is the female mortality rate in the same row, so the table is used.
+
+[Table 1, mortality and age-standardized mortality rate (ASMR) in China, 2019; columns: Cause | Both | Male | Female]
+Ischemic heart diseases, mortality rate (per 100,000) | 147.3 | 152.1 | 142.1
+Ischemic heart diseases, ASMR (per 100,000) | 111.4 | 128.6 | 94.7
+Stroke, mortality rate (per 100,000) | 171.6 | 189.7 | 153.3
+Stroke, ASMR (per 100,000) | 130.0 | 158.1 | 103.8

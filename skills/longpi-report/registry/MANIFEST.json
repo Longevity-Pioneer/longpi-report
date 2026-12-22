@@ -1,11 +1,12 @@
 {
- "digest": "87022625391ed4d541c91def0379641f68a632c32cfc5172ad322d1cbd322b69",
+ "digest": "dec6b91cf63226402a8a499a1f8b5dbc3a8304717555436f47a4316a62f6ec4a",
  "files": {
-  "../data/observation_codes.json": "bdb1b01c18a2f12adca06e58aaeb1700062367bdad21f4d4b7c5bb405d048df9",
+  "../data/observation_codes.json": "2be614533a6295eea751ef075682688c60b0ba502e34ed27ca3d82fc789d351b",
   "../data/params.json": "cbbe6e43b77ff65632d3521046c4df8246bba4a09f010eb5f8df0fdf2b678023",
+  "../data/params_v2.json": "c0124fb7e5eb015ae79ac1d464efa1b8e449f7564b63d6e2c66c90a238bcb592",
   "../data/population_norms_china.json": "e8157db4904252b3c824bd7703180b18a0c0a51842255287dac74cca63bb3791",
   "../data/systems.json": "f84cbe8a7f4226c6ae7c3df95f3c5944d6292382a26df1882fb567b834cc8038",
-  "VERSION": "79e4c0a7b3a2a870bfa2a408f26e8bbe5254c976cddcc2ca6f8d6c2b1d1f3147",
+  "VERSION": "42aa84301bdce3a09e72cc09ee657a924a1c4bd81ada1d68090190c68ed09e44",
   "candidates/ext.alcohol.json": "adb324e42987b7bb1c727c60564dbbeaa4b0e28f9cd1451649ed899961dca39a",
   "candidates/ext.apoe_e4.json": "8a6e0cfa10c165214647a1b52f904d2ec8ef24de401ec48989cd2ed12358d8b3",
   "candidates/ext.bmi.json": "2aec7e16d06cc4d56e96f4758a875d7befa4e43313c5e6d50bf429e68dd77c67",
@@ -32,7 +33,7 @@
   "groups.json": "3e9edb84137cb624203fc42babad6874b9fecb4785b41a4fd2c15d3ded89ca0d",
   "outcomes/ad.json": "7511b978cf527023a9d7b5b6a66f2cc258cf52bdb912b20bdb015437f3bb4a39",
   "outcomes/breast_ca.json": "360a5cd6f7bdeb6b126b1d7529202daee75e04016299d82e457ed422831dd120",
-  "outcomes/chd.json": "eb36774de10257b5b51c4c42d6ea778d21e63ebdaca9105e7f517aa6471db7c8",
+  "outcomes/chd.json": "59f451d6fd62beb88240655775cfdc3d02c6cb6a2cb6e179f9b1e754f8acbb17",
   "outcomes/ckd.json": "d01f1e7df27c567165456270eab23a828c474d6ab5624e3006661cd059579f6a",
   "outcomes/crc.json": "274bb49d0a17021a7e3e4b16b6de18c2713672f5e1a726b3a835cbf5bce9253e",
   "outcomes/gastric_ca.json": "bb3d82f10d18a69130cbf83c76a1271835377c73ba6deb5e7820ae8492ffce5b",
@@ -41,7 +42,7 @@
   "outcomes/lung_ca.json": "f86fdc177bf9749e1dba07daba75a1289a13bf0890447049919005a39c4f238a",
   "outcomes/masld.json": "1151f7c7657bae5513ceed53f9cbd8ddb43e57fe072563c24fa6bc2526a57008",
   "outcomes/prostate_ca.json": "6a9c7eee815ac17b8feef0be94e4732393ffe4c54d861da5d37b4fc7096d9bfd",
-  "outcomes/stroke.json": "1fe0fa0543c0d923937ba1eb93948c5e7c0767b14606890454c8ecae1a3177b1",
+  "outcomes/stroke.json": "540dfd68c178d0d6be7c2d4bdeb63d34713834cde5efeaa86099f1bd32fb024c",
   "outcomes/t2d.json": "22ba704fd6120ec97c4db48624dd2c8c42708340b3451009566a647fe49704a2",
   "qualitative/ext.alt.json": "e42e6ad2bc03afa9b38934374f6ac73e967bfd016f42ccc26f6cb7496eeb3921",
   "qualitative/ext.apoe_e4.json": "bcb2432102fadd8524476cb8df5a316ee081bf7e5a2cee2d04af17ca6bd9d8c6",
@@ -102,6 +103,7 @@
   "sources/pgs_perf_PPM022399.json": "9131401d603ad7ee43c9d7bb2b9409ef8a667069da32ed1e47617d781484b3f7",
   "sources/pgs_perf_PPM022401.json": "c08bd23254b31cb9ee098385241b989dbd1ecc3e9a13691350dc6dc4026f0587",
   "sources/pgs_perf_PPM022402.json": "293d324a7b69ef3252b977ccc224422597dfcb8fb33c8c07543d266589fef7eb",
+  "sources/pmcid_PMC10932538.json": "fade21ba4c72e4580b0e96561049c056c20d0784d3d7b7a32fe1cd8222fb7937",
   "sources/pmcid_PMC11256708.json": "d5842cd43f831f86875a75c6218990219695ea35b714d64872eaeb7ffa76b09d",
   "sources/pmcid_PMC11431764.json": "d811c17824ee590b714c3d6b81c38f0399670288e028a290ef19d8da5c4edcee",
   "sources/pmcid_PMC11882351.json": "9ae205f341126d0d260c10f71fa254f324e57a0b4ad303cd49d26db341566088",
@@ -117,6 +119,7 @@
   "sources/pmcid_PMC6878786.json": "b2b2b6139c6c6eaee1faeae7cab2cf98dce72a579f4522ca0372da6fd63d5548",
   "sources/pmcid_PMC6995322.json": "d81d54128c4aa24eb6aeceb1efbda20a042e4eac260c764968a866cbee670f92",
   "sources/pmcid_PMC8021353.json": "4e53b451563c7ee65690a095d4beaefc8cf10052f76e83fc39aaa919e7538461",
+  "sources/pmcid_PMC8393177.json": "765e8148ba0ff868846fe7d4de9cc85bf39f2437064e34d575f9134a7baf9256",
   "sources/pmid_15042359.json": "a8132961b85f3562333ec30516bfa16d40b653c229d956926e46a1c298482aa4",
   "sources/pmid_17272484.json": "bb5805cc261f74007d15bb567356502c48bcccbf68f3f7736c6889c979dc285a",
   "sources/pmid_19720726.json": "790d6103cd009ecbacb6f0f2076318e014acafca9f5835cf1a8cf46988defb44",
@@ -262,5 +265,5 @@
   "terms/ext.smoking.json": "2d34973515859ef7eb96a1febe685a7be05ef7c2c3965d7bd21dc76722cbae79",
   "terms/ext.waist.json": "66c86104a98e1d4601eac3c26a4105270f4bcbf56cf530345e1686f28ae3f1bf"
  },
- "version": "2026.11.20-2"
+ "version": "2026.12.23-1"
 }

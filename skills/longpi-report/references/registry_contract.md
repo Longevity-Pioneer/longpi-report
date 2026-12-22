@@ -53,6 +53,7 @@
 - `method`：`lab` 实验室测量 · `tool` 本地工具由原始矩阵算出 · `vendor` 厂商报告的结果 · `device` 设备 · `self_report` 自述。
   同一编码多来源时优先级 `lab > tool > vendor > device > self_report`，同级取最近。
 - `flags`：`treated`（用药下的值）、`acute_illness`、`pregnancy`、`post_exercise`、`non_fasting`、`antibiotics_3m`、`transfusion`。
+- `ref_low`、`ref_high`、`judged`（可选）：报告给的参考范围和判断（“偏高”“超标”）。公式不用；host LLM 读不熟悉的检测时参照。
 - `sustained_weeks`：行为类观测已持续的周数（由数据计算；自述的写自述周数并 `method: self_report`）。
 - 组学工具只把**有对应项或定性条目**的特征写成观测；不要把成百上千个无结局证据的特征倒进来。
 - 原始数据中的个人信息（样本名、条码）不写入 observations.json。
@@ -98,6 +99,7 @@
 
 - 平台核对：`input.platform` 与观测的 `platform` 都写了且不一致时不计；`PGS:` 项不核对平台（评分编号本身确定了评分，观测的 platform 是基因分型来源 chip/wgs）。
 - `kind`：`state` 身体状态 · `exposure` 暴露（吸烟、饮酒、空气污染） · `behavior` 行为（只进 120 指数） · `genetic` 先天（只进疾病风险）。
+  新版（1.1.3）里只有 `state` 进 LongPi Age；`exposure`、`behavior`、`genetic` 都进 120 指数，`genetic` 按对应疾病在死因里的占比折算（`registry/outcomes/*.json: mortality_share`）。
 - `effect` 的键是结局：`all_cause`，或 `registry/outcomes/` 里的疾病 id。**只有含 `all_cause` 的 state/exposure 项进入 LongPi Age**；
   只为疾病建的项（例如 LDL→冠心病）只写疾病键，不写 `all_cause`，否则会与 1.1.1 原有领域重复。
 - `transform.shape`：

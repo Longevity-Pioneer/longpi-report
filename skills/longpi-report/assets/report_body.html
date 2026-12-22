@@ -93,7 +93,7 @@
     <h3>补测项目及其对结果精度的贡献</h3>
     <p class="sub" id="dvTableSub"></p>
     <div class="tablewrap"><table class="dvt"><thead><tr><th>做什么</th><th>现状</th><th>80% 区间</th><th>费用与难度</th><th>还有什么用</th></tr></thead><tbody id="gaps"></tbody></table></div>
-    <div class="kicker" style="margin-top:14px">不影响 LongPi Age 的其他有用数据</div>
+    <div class="kicker" style="margin-top:14px" id="otherUsesTitle">不影响 LongPi Age 的其他有用数据</div>
     <ul style="font-size:13px;padding-left:18px;margin:6px 0" id="otherUses"></ul>
   </div>
   <div class="card" style="margin-top:16px">
@@ -283,7 +283,9 @@ function renderOverview() {
   const ratio = 10 ** ((idx - 100) / 10);
   const sx = cur || scen[central];
   const wts = R.index120.weights; const wtxt = Object.keys(wts).map(k => `${scen[k].name} ${wts[k]}`).join(' / ');
-  $('#ixText').innerHTML = SC === 'W'
+  $('#ixText').innerHTML = SC === 'W' && R.model === 2
+    ? `从身体现状出发，再计入习惯、基因和环境，取未来 10 年、30 年和到 120 岁三段的平均：${R.index120.windows.map(w => `${esc(w.name)} <b>${w.index.median}</b>`).join('，')}。把能改的习惯今天都改到目标，约 <b>${R.index120.if_changed.median}</b> 分。里程碑按"${esc(scen[central].name)}"显示。`
+    : SC === 'W'
     ? `身体状态（三种情景加权：${esc(wtxt)}）${BH ? `加持续行为 ${BH.behavior_points >= 0 ? '+' : ''}${BH.behavior_points.toFixed(1)} 分` : ''}。活到 120 岁的可能性约为同龄人的 <b>${ratio.toFixed(2)} 倍</b>。里程碑按"${esc(scen[central].name)}"显示；切换到单个情景时只显示身体状态。`
     : `${esc(cur.desc)}。80% 区间 ${cur.index.p10}–${cur.index.p90} 分；P(活到 120) ≈ <b>${pexp(cur.p120.median)}</b>，约为同龄人的 <b>${ratio.toFixed(2)} 倍</b>；期望寿命 ${cur.life_exp.median} 岁（人群 ${cur.ref_life_exp}）。`;
   $('#ixMs').innerHTML = ['80', '90', '100', '110', '120'].map(k => `<div><b>${pexp(sx.milestones[k].median)}</b><span>${k} 岁（${pexp(sx.ref_milestones[k])}）</span></div>`).join('');
@@ -302,7 +304,14 @@ function renderBehavior() {
   const B = R.index120.behavior; const host = $('#ixBeh');
   if (!B) { host.innerHTML = ''; return; }
   const rows = (B.behaviors || []).map(b => `<li>${esc(b.name)} <span class="tiny">${b.points >= 0 ? '+' : ''}${b.points.toFixed(1)} 分${(b.notes || []).length ? ' · ' + esc(b.notes.join('；')) : ''}</span></li>`).join('');
-  const gain = (B.how_to_gain || []).filter(g => g.points_if_adopted >= 0.1).slice(0, 3).map(g => `<li>${esc(g.name)}${g.target != null ? `（目标 ${esc(String(g.target))}）` : ''} <span class="tiny">${g.target != null ? `坚持 ${g.min_weeks} 周后` : '按指南按期完成后'}约 +${g.points_if_adopted.toFixed(1)} 分</span></li>`).join('');
+  const gain = (B.how_to_gain || []).filter(g => g.points_if_adopted >= 0.1).slice(0, 3).map(g => `<li>${esc(g.name)}${g.target != null ? `（目标 ${esc(String(g.target))}）` : ''} <span class="tiny">${g.min_weeks ? `坚持 ${g.min_weeks} 周后` : (g.screening || g.target == null ? '按指南按期完成后' : '从今天开始')}约 +${g.points_if_adopted.toFixed(1)} 分</span></li>`).join('');
+  if (R.model === 2) {
+    host.innerHTML = `<div class="kicker">习惯、基因和环境</div>
+      <p style="font-size:13px;margin:6px 0">120 指数 <b>${B.total_index.median}</b> 分 = 身体现状 ${B.state_index} 分 ${B.behavior_points >= 0 ? '+' : '−'} 习惯、基因和环境 ${Math.abs(B.behavior_points).toFixed(1)} 分（80% 区间 ${B.total_index.p10}–${B.total_index.p90}）。习惯影响的是未来，不改变今天的 LongPi Age；它带来的变化被测到以后，才进 LongPi Age。</p>
+      ${rows ? `<ul style="font-size:13px;padding-left:18px;margin:4px 0">${rows}</ul>` : '<p class="tiny">还没有填写习惯。</p>'}
+      ${gain ? `<div class="kicker" style="margin-top:8px">改变后能加的分</div><ol class="todo">${gain}</ol>` : ''}`;
+    return;
+  }
   host.innerHTML = `<div class="kicker">加上正在坚持的行为</div>
     <p style="font-size:13px;margin:6px 0">120 指数 <b>${B.total_index.median}</b> 分 = 身体状态 ${B.state_index} 分 ${B.behavior_points >= 0 ? '+' : '−'} 持续行为 ${Math.abs(B.behavior_points).toFixed(1)} 分（80% 区间 ${B.total_index.p10}–${B.total_index.p90}）。行为立刻计分；指标随后真的变好时，计入身体状态，不重复计算。</p>
     ${rows ? `<ul style="font-size:13px;padding-left:18px;margin:4px 0">${rows}</ul>` : '<p class="tiny">目前没有已持续 8 周以上、可以计分的行为记录。</p>'}
@@ -327,7 +336,7 @@ function providedText() {
   const la = R.longpi_age; const parts = [];
   const n = la.clock.phenoage_points.length; if (n) parts.push(`${n} 次血液检查`);
   if (la.methylation.counted) parts.push(`${la.methylation.clock} 甲基化结果`);
-  const k = la.domains.filter(d => d.measured).length; if (k) parts.push(`${k} 项身体和生活方式指标`);
+  const k = la.domains.filter(d => d.measured).length; if (k) parts.push(`${k} 项身体${R.model === 2 ? '' : '和生活方式'}指标`);
   return parts.length ? parts.join('、') : '资料';
 }
 function renderDataValue() {
@@ -341,6 +350,13 @@ function renderDataValue() {
   $('#dvTop').innerHTML = dv.items.slice(0, 3).map(i => `<li><b>${esc(i.label)}</b><br><span class="tiny">区间 ${hw(dv.width_now)} → ${hw(i.width_after)} 岁 · 费用${esc(costShort(i.cost))}${i.effort ? ' · ' + esc(i.effort) : ''}</span></li>`).join('')
     || '<li class="tiny" style="list-style:none;margin-left:-20px">能补的都补齐了。</li>';
 }
+function extraSteps(la) {
+  const L = la.omics.layers, out = [];
+  if (L.proteomics.measured) out.push({k: '蛋白组', v: L.proteomics.years.median, measured: true, info: '只计在血液、体征和甲基化之外多出来的信息'});
+  if (L.microbiome.measured) out.push({k: '肠道菌群', v: L.microbiome.years.median, measured: true, info: '只计在其他检测之外多出来的信息，最多 ±1 岁'});
+  if (Math.abs(la.extension_delta.median) >= 0.005) out.push({k: '其他检测', v: la.extension_delta.median, measured: true, info: '项目库里的其他身体指标，见数据页'});
+  return out;
+}
 function renderWaterfall() {
   const la = R.longpi_age; const host = $('#wf'); host.innerHTML = '';
   $('#wfSub').textContent = `从日历年龄出发，蓝色让你更"年轻"，红色让你更"老"。灰色的项目没有测量，按同龄人的分布计入：不改变中间值，只让区间变宽。`;
@@ -349,8 +365,11 @@ function renderWaterfall() {
                   info: la.clock.measured ? `PhenoAge 差值 ${fmt(la.clock.gap_now_mean, 1)} 岁 × ${la.clock.years_per_gap_year_central}（NHANES 校准）` : `没有血液检测：这一块相当于 ±${la.clock.unmeasured_sd_years} 岁（1 个标准差）的不确定，只加宽区间`},
                  {k: mt.counted ? `甲基化（${mt.clock}）` : '甲基化（GrimAge2）', v: la.methylation_delta.median, measured: mt.counted,
                   info: mt.counted ? `${esc(mt.clock)} ${mt.value} 岁，比同龄参考 ${fmt(mt.accel, 1)} 岁，比按你其他指标的预期 ${fmt(mt.resid, 1)} 岁（已按实验室间差异打折）`
-                    : (mt.provided_not_counted ? '现有甲基化报告不是 GrimAge2 / GrimAge，不计入；只加宽区间' : '未测：只加宽区间')}]
-    .concat(la.domains.map(d => ({k: d.domain, v: d.years.median, measured: d.measured, info: d.measured ? `${esc(d.source)}；HR ${d.hr.median}（${d.hr.p10}–${d.hr.p90}）` : '未测：按同龄人群分布计入'})));
+                    : (mt.provided_not_counted ? '现有甲基化报告里没有可以计入的时钟；只加宽区间' : '未测：只加宽区间')}]
+    .concat(R.model === 2 ? extraSteps(la) : [])
+    .concat(la.domains.map(d => ({k: d.domain, v: d.years.median, measured: d.measured, info: d.measured ? `${esc(d.source)}；HR ${d.hr.median}（${d.hr.p10}–${d.hr.p90}）` : '未测：按同龄人群分布计入'})))
+    .concat(R.model === 2 && la.host_llm.used ? [{k: 'AI 预测的调整', v: la.host_llm.shift_years, measured: true,
+      info: `AI 只看身体现状，独立预测 ${la.host_llm.n_valid} 次，中位 ${la.host_llm.value.toFixed(1)} 岁；公式算出 ${la.formula.value.median} 岁。AI 占 ${Math.round(100 * la.host_llm.weight)}%：${la.host_llm.reasons.map(r => esc(r.why)).join('；')}`}] : []);
   const rows = [{k: '日历年龄', v: la.chrono, total: true}, ...steps, {k: 'LongPi Age', v: la.value.median, total: true}];
   let cur = la.chrono, mn = la.chrono, mx = la.chrono;
   steps.forEach(s => { cur += s.v; mn = Math.min(mn, cur); mx = Math.max(mx, cur); });
@@ -476,6 +495,7 @@ function renderData() {
     $('#gaps').innerHTML = dv.items.map(i => `<tr><td><b>${esc(i.label)}</b>${i.detail ? '<div class="tiny">' + esc(i.detail) + '</div>' : ''}</td><td class="muted">${esc(i.status)}</td>
       <td class="num">${hw(dv.width_now)} → ${hw(i.width_after)}</td><td class="muted">${esc(i.cost)}${i.effort ? '<div class="tiny">' + esc(i.effort) + '</div>' : ''}</td><td class="muted">${esc(i.also || '')}</td></tr>`).join('')
       || '<tr><td colspan="5" class="muted">能补的都补齐了。</td></tr>';
+    if (R.model === 2) $('#otherUsesTitle').textContent = '公式不计入、但有用的数据';
     const extra = (N.gaps || []).map(r => ({what: r[0], use: r[1], have: false}));
     $('#otherUses').innerHTML = dv.other_uses.concat(extra).map(o => `<li><b>${esc(o.what)}</b>${o.have ? '（已有）' : ''}：${esc(o.use)}</li>`).join('');
   }

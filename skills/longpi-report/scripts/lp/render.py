@@ -73,10 +73,33 @@ def methods_cards(res: dict, params: dict, evidence: Optional[dict]) -> dict:
                       "body": "坚持 8 周以上的行为（步数、运动、规律作息等）按研究中的死亡风险关系立刻计分；自述的行为打五折。"
                               "按指南完成的癌症筛查按该癌症在同龄人死因中的占比计分，所以分数通常不大。泛泛的体检对全因死亡没有可见影响，不单独加分。"
                               "行为带来的指标改善被测到后，计入身体状态，行为部分相应减少，不重复计算。"})
+    if res.get("model") == 2:
+        cards = _cards_v2(res, cards)
     src = ev.get("sources", [])
     if src:
         cards.append({"title": "主要数据与文献", "sub": "完整清单见方法学白皮书", "body": "；".join(src)})
     return {"cards": cards}
+
+
+def _cards_v2(res: dict, cards: list) -> list:
+    """The cards of model 2: what changed in the two numbers, on top of the ones that still hold."""
+    la, ix = res["longpi_age"], res["index120"]
+    h = la["host_llm"]
+    joined = (f"公式算出 {la['formula']['value']['median']} 岁，AI 独立预测 {h['n_valid']} 次、中位 {h['value']:.1f} 岁，AI 占 {round(100 * h['weight'])}%" if h["used"]
+              else f"这次没有加入 AI 的预测，用公式结果（{h['note']}）")
+    age = {"title": "LongPi Age 是什么", "sub": "身体现状相当于几岁",
+           "body": "只看检测得到、而且会变化的身体现状：血液、血压、心肺适能、甲基化、蛋白组、肠道菌群、影像和确诊疾病。吸烟、饮酒、睡眠、运动和基因不进这个数字，"
+                   "它们说的是未来的风险，进 120 指数；习惯改变了身体、被检测到以后，才会改变 LongPi Age。",
+           "rows": [["每长 1 岁风险上升", f"约 {100 * (2.718281828 ** res['gompertz_b'] - 1):.0f}%（联合国 2024 年中国生命表）"],
+                    ["公式和 AI 怎么合成", joined],
+                    ["组学怎么算进来", "先扣掉血液和体征已经说明的部分，互相重复的只算一次；肠道菌群最多 ±1 岁"],
+                    ["没测的项目怎么办", "按同龄人的平均计入：不改变数字，只让区间变宽"]]}
+    index = {"title": "120 指数是什么", "sub": "从身体现状出发，看未来 10 年、30 年和到 120 岁",
+             "body": "100 分 = 和同龄人一样；高 10 分，相当于活到 120 岁的可能性是同龄人的 10 倍。习惯的影响随时间累积：刚开始抽烟几乎不扣分，继续抽下去扣得越来越多；"
+                     "戒烟、减酒、睡够以后，影响逐年消退。基因按对应疾病在同龄人死因里的占比计。三段取平均。",
+             "rows": [[w["name"], f"{w['index']['median']} 分；今天开始改变 {w['index_if_changed']['median']} 分"] for w in ix["windows"]]}
+    keep = [c for c in cards if c["title"] not in ("LongPi Age 是什么", "120 指数是什么", "行为怎么计入 120 指数")]
+    return [age, index] + keep
 
 
 SKILL_DIR = Path(__file__).resolve().parents[2]
@@ -166,7 +189,8 @@ def render(res: dict, data: dict, narrative: dict, meta: dict, params: dict, evi
     body = (ASSETS / "report_body.html").read_text(encoding="utf-8")
     title = meta.get("title") or "LongPi 报告"
     head = head.replace("<title>LongPi Demo</title>", f"<title>{html.escape(title)}</title>")
-    payload = {"meta": meta, "res": res, "data": data, "narrative": narrative,
+    # the reader gets one set of numbers: the other model's results stay in results.json
+    payload = {"meta": meta, "res": {k: v for k, v in res.items() if k not in ("v1", "v2")}, "data": data, "narrative": narrative,
                "methods": methods_cards(res, params, evidence)}
     page = head + body.replace("__LONGPI_DATA__", _safe_json(payload))
     out.write_text(page, encoding="utf-8")

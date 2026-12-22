@@ -1,0 +1,15 @@
+Source: Lv B, Song G, Jing F, Li MY, Zhou H, Li WJ, Lin JC, Yu SY, Wang J, Cao XY, Tian CL. Mortality from cerebrovascular diseases in China: Exploration of recent and future trends. Chin Med J 2024;137:588-595. doi:10.1097/CM9.0000000000002760. PMC10932538.
+Retrieval note: table rows below were read from the PMC article page through a web reader on 2026-12-22 (this environment cannot reach PMC with a script). Row labels and numbers are as printed; confidence intervals and the 2013 and AAPC columns are left out.
+
+[Table 1, cerebrovascular disease mortality, cause of death monitoring datasets, 2019; columns: Characteristics | Mortality 2019 (1/100,000)]
+Crude | 149.6
+Age adjusted | 113.2
+≤34 | 1.5
+35–44 | 13.0
+45–54 | 43.0
+55–64 | 125.1
+65–74 | 419.3
+75–84 | 1483.4
+≥85 | 4611.3
+Male | 137.7
+Female | 90.4

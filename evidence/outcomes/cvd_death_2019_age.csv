@@ -1,0 +1,8 @@
+source_key,locator,kind,name,sex,age_lo,age_hi,row_label,column,value,unit
+pmcid:PMC10932538,"Table 1, cerebrovascular disease mortality, cause of death m",age_rate,,both,30,34,≤34,1,1.5,per_100k
+pmcid:PMC10932538,"Table 1, cerebrovascular disease mortality, cause of death m",age_rate,,both,35,44,35–44,1,13.0,per_100k
+pmcid:PMC10932538,"Table 1, cerebrovascular disease mortality, cause of death m",age_rate,,both,45,54,45–54,1,43.0,per_100k
+pmcid:PMC10932538,"Table 1, cerebrovascular disease mortality, cause of death m",age_rate,,both,55,64,55–64,1,125.1,per_100k
+pmcid:PMC10932538,"Table 1, cerebrovascular disease mortality, cause of death m",age_rate,,both,65,74,65–74,1,419.3,per_100k
+pmcid:PMC10932538,"Table 1, cerebrovascular disease mortality, cause of death m",age_rate,,both,75,84,75–84,1,1483.4,per_100k
+pmcid:PMC10932538,"Table 1, cerebrovascular disease mortality, cause of death m",age_rate,,both,85,99,≥85,1,4611.3,per_100k

@@ -42,7 +42,7 @@ def _read(p: Path) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-DATA_FILES = ("params.json", "observation_codes.json", "population_norms_china.json", "systems.json")
+DATA_FILES = ("params.json", "params_v2.json", "observation_codes.json", "population_norms_china.json", "systems.json")
 ID_RE = __import__("re").compile(r"^(core|ext)\.[a-z0-9_]{1,60}$")
 
 

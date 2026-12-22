@@ -67,8 +67,8 @@ def cox_fit(df, cols, weights=None):
     return c
 
 
-def part_a(d, cal):
-    g = d.dropna(subset=["gap"] + CORE).copy()
+def part_a(d, cal, core=CORE):
+    g = d.dropna(subset=["gap"] + list(core)).copy()
     g["lp_with"] = NC.score(g, cal, True)
     g["lp_without"] = NC.score(g, cal, False)
     X = np.column_stack([np.ones(len(g)), g.lp_without, g.age, g.male])
@@ -90,10 +90,10 @@ def part_a(d, cal):
             "c_without": float(base.concordance_index_), "c_with_resid": float(full.concordance_index_)}
 
 
-def part_b(d, cal, dnam):
+def part_b(d, cal, dnam, core=CORE):
     m = d.join(dnam.rename(columns={"PhenoAge": "DNAmPhenoAge"}), how="inner")
     m = m[(m.WTDN4YR > 0) & m.GrimAge2Mort.notna() & m.years.notna() & (m.age >= 50)]
-    m = m.dropna(subset=["gap"] + CORE).copy()
+    m = m.dropna(subset=["gap"] + list(core)).copy()
     m["lp"] = NC.score(m, cal, True)
     m["lp_without"] = NC.score(m, cal, False)
     w = m.WTDN4YR.values

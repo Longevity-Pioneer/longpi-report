@@ -1,0 +1,621 @@
+{
+ "schema": "longpi.params-v2/1",
+ "model": "2",
+ "version": "2026.12.23-1",
+ "status": "shadow",
+ "status_note_zh": "新版在后台与现版并行计算。host LLM 的权重 w 要等三项回测达标，身体项系数要等去掉习惯后重新拟合，之后由长寿师确认，再一次切换。",
+ "partition": {
+  "rule_zh": "来自检测、而且描述会变化的身体状态的数据进 LongPi Age。做了什么（吸烟、饮酒、睡眠、运动、筛查）和天生带着什么（基因、家族史）只进 120 Index。确诊疾病算身体现状。",
+  "state_domains": [
+   "crf",
+   "muscle",
+   "rhr",
+   "bp",
+   "lipid",
+   "glucose",
+   "adiposity"
+  ],
+  "habit_domains": [
+   "smoking",
+   "alcohol",
+   "sleep"
+  ],
+  "state_code_prefixes": [
+   "LOINC:",
+   "ICD10:",
+   "LP:clock.",
+   "LP:prot.",
+   "LP:metab.",
+   "LP:micro.",
+   "LP:cgm_",
+   "LP:egfr_",
+   "LP:cac_",
+   "LP:carotid_",
+   "LP:dxa_",
+   "LP:liver_",
+   "LP:cap_",
+   "LP:rhr_",
+   "LP:hrv_",
+   "LP:vo2max",
+   "LP:grip_",
+   "LP:hpylori",
+   "LP:glycemic_status",
+   "LP:imaging.",
+   "LP:lung."
+  ],
+  "habit_codes": [
+   "LP:smoking_status",
+   "LP:alcohol_g_week",
+   "LP:sleep_watch_h",
+   "LP:sleep_selfreport_h",
+   "LP:sleep_regularity_index",
+   "LP:mvpa_min_week",
+   "LP:resistance_sessions_week",
+   "LP:steps_daily_mean",
+   "LP:med_adherence",
+   "LP:checkup_general"
+  ],
+  "habit_code_prefixes": [
+   "LP:screen.",
+   "LONGPI:q/",
+   "LONGPI:eq/",
+   "ICD10:F10",
+   "ICD10:F17",
+   "ICD10:Z72"
+  ],
+  "gene_code_prefixes": [
+   "PGS:",
+   "HGNC:",
+   "LP:monogenic:",
+   "LP:apoe",
+   "LP:fh:",
+   "ICD10:Z15",
+   "ICD10:Z80",
+   "ICD10:Z81",
+   "ICD10:Z82",
+   "ICD10:Z83",
+   "ICD10:Z84"
+  ],
+  "environment_code_prefixes": [
+   "LP:env."
+  ],
+  "note_zh": "编码按前缀归类；没有标准编码的项目按名称归类（host_llm.habit_words、gene_words），自述的内容一律不算身体现状。"
+ },
+ "calibration": {
+  "status": "carried_over",
+  "note_zh": "身体项系数沿用 1.1.2：当时与吸烟等习惯一起拟合。evidence/scripts/nhanes_state_calibration.py 用同一批数据去掉习惯后重算，写回 with_clock、without_clock、gap 和 clock_residual。"
+ },
+ "omics": {
+  "note_zh": "同一份样本的几个时钟先合成一个值，再与蛋白组、肠道菌群一起，在血液和体征之外只计增量。权重 = (C+D)^-1 u：u 是各项单独的增量强度，C 是各项之间的协方差，D 是换实验室和换人群的系统差。权重不为负。没测的项目期望影响为 0，只让区间变宽。",
+  "max_age_years": 3,
+  "acute_window_days": 14,
+  "acute_crp_mg_l": 10,
+  "s_lab_source": "McEwen LM, et al. Clin Epigenetics 2018;10:123（同一批样本换芯片和预处理后的系统差，换算为标准差 1.5–3.3 岁，取中点 2.4）",
+  "variables": {
+   "GrimAge2": {
+    "layer": "methylation",
+    "name_zh": "GrimAge2",
+    "clock_types": [
+     "GrimAge2"
+    ],
+    "codes": [
+     "LP:clock.grimage2"
+    ],
+    "gap_codes": [
+     "LP:clock.grimage2_accel"
+    ],
+    "unit": "years",
+    "ref": {
+     "M": [
+      24.221,
+      0.73591
+     ],
+     "F": [
+      25.0908,
+      0.68709
+     ]
+    },
+    "on_lp": {
+     "intercept": 1.4383,
+     "lp": 6.0945,
+     "age": -0.01368,
+     "male": 0.2778
+    },
+    "sd_resid": 4.5102,
+    "beta": 0.053079,
+    "beta_se": 0.006611,
+    "s_lab": 2.4,
+    "s_pop": 0.71,
+    "basis": "nhanes",
+    "source": "evidence/results/nhanes_methylation.json: GrimAge2"
+   },
+   "GrimAge": {
+    "layer": "methylation",
+    "name_zh": "GrimAge",
+    "clock_types": [
+     "GrimAge"
+    ],
+    "codes": [
+     "LP:clock.grimage"
+    ],
+    "gap_codes": [
+     "LP:clock.grimage_accel"
+    ],
+    "unit": "years",
+    "ref": {
+     "M": [
+      16.9275,
+      0.76661
+     ],
+     "F": [
+      16.4872,
+      0.72869
+     ]
+    },
+    "on_lp": {
+     "intercept": 1.1868,
+     "lp": 5.0287,
+     "age": -0.01129,
+     "male": 0.2292
+    },
+    "sd_resid": 4.201,
+    "beta": 0.057103,
+    "beta_se": 0.006962,
+    "s_lab": 2.4,
+    "s_pop": 0.85,
+    "basis": "nhanes",
+    "source": "evidence/results/nhanes_methylation.json: GrimAge"
+   },
+   "DunedinPACE": {
+    "layer": "methylation",
+    "name_zh": "DunedinPACE 衰老速度",
+    "clock_types": [
+     "DunedinPACE"
+    ],
+    "codes": [
+     "LP:clock.dunedinpace"
+    ],
+    "gap_codes": [
+     "LP:clock.dunedinpace_accel"
+    ],
+    "unit": "years of ageing per year",
+    "ref": {
+     "M": [
+      0.93,
+      0.0013
+     ],
+     "F": [
+      0.93,
+      0.0013
+     ]
+    },
+    "on_lp": {
+     "intercept": 0.029,
+     "lp": 0.1235,
+     "age": 0.0,
+     "male": 0.0
+    },
+    "sd_resid": 0.118,
+    "beta": 1.19,
+    "beta_se": 0.31,
+    "s_lab": 0.04,
+    "s_pop": 0.02,
+    "basis": "proxy",
+    "source": "每个标准差的强度取 NHANES 里上一代 DunedinPoAm 的结果（HR 1.151），标准误放大 1.25 倍；参考均值按 HRS 2016 的 1.02（平均约 70 岁，Faul 2023，PMID 36802439）和 45 岁为 1 的定标取线性，标准差取 0.13"
+   },
+   "DNAm PhenoAge": {
+    "layer": "methylation",
+    "name_zh": "甲基化 PhenoAge",
+    "clock_types": [
+     "DNAm PhenoAge",
+     "PhenoAge"
+    ],
+    "codes": [
+     "LP:clock.dnam_phenoage"
+    ],
+    "gap_codes": [
+     "LP:clock.dnam_phenoage_accel"
+    ],
+    "unit": "years",
+    "ref": {
+     "M": [
+      -1.0811,
+      0.86063
+     ],
+     "F": [
+      -0.318,
+      0.83991
+     ]
+    },
+    "on_lp": {
+     "intercept": 0.9093,
+     "lp": 3.8529,
+     "age": -0.00865,
+     "male": 0.1756
+    },
+    "sd_resid": 6.5618,
+    "beta": 0.015429,
+    "beta_se": 0.004252,
+    "s_lab": 3.0,
+    "s_pop": 0.27,
+    "basis": "nhanes",
+    "source": "evidence/results/nhanes_methylation.json: DNAm PhenoAge"
+   },
+   "Hannum": {
+    "layer": "methylation",
+    "name_zh": "Hannum 时钟",
+    "clock_types": [
+     "Hannum"
+    ],
+    "codes": [
+     "LP:clock.hannum"
+    ],
+    "gap_codes": [
+     "LP:clock.hannum_accel"
+    ],
+    "unit": "years",
+    "ref": {
+     "M": [
+      15.8543,
+      0.7868
+     ],
+     "F": [
+      11.3622,
+      0.82701
+     ]
+    },
+    "on_lp": {
+     "intercept": 0.4547,
+     "lp": 1.9268,
+     "age": -0.00433,
+     "male": 0.0878
+    },
+    "sd_resid": 5.3496,
+    "beta": 0.015019,
+    "beta_se": 0.005122,
+    "s_lab": 2.4,
+    "s_pop": 0.39,
+    "basis": "nhanes",
+    "source": "evidence/results/nhanes_methylation.json: Hannum"
+   },
+   "Horvath": {
+    "layer": "methylation",
+    "name_zh": "Horvath 时钟",
+    "clock_types": [
+     "Horvath"
+    ],
+    "codes": [
+     "LP:clock.horvath"
+    ],
+    "gap_codes": [
+     "LP:clock.horvath_accel"
+    ],
+    "unit": "years",
+    "ref": {
+     "M": [
+      19.7633,
+      0.72401
+     ],
+     "F": [
+      16.9843,
+      0.74831
+     ]
+    },
+    "on_lp": {
+     "intercept": 0.2049,
+     "lp": 0.8684,
+     "age": -0.00195,
+     "male": 0.0396
+    },
+    "sd_resid": 5.3609,
+    "beta": 0.015398,
+    "beta_se": 0.005174,
+    "s_lab": 2.4,
+    "s_pop": 0.38,
+    "basis": "nhanes",
+    "source": "evidence/results/nhanes_methylation.json: Horvath"
+   },
+   "ProtAge": {
+    "layer": "proteomics",
+    "name_zh": "蛋白组年龄",
+    "clock_types": [],
+    "codes": [],
+    "gap_codes": [
+     "LP:prot.protage_gap",
+     "LP:prot.aric_pac_gap"
+    ],
+    "unit": "years",
+    "ref": null,
+    "on_lp": {
+     "rho": 0.37
+    },
+    "sd": 2.94,
+    "sd_resid": 2.731,
+    "hr_per_sd": {
+     "value": 1.38,
+     "lo": 1.34,
+     "hi": 1.42
+    },
+    "shrink": 0.8,
+    "s_lab": 1.5,
+    "s_pop": 1.0,
+    "basis": "literature",
+    "source": "ARIC 中年队列蛋白组时钟：每个标准差（2.94 岁）HR 1.38（1.34–1.42），8,768 人、5,294 例死亡，已校正吸烟、BMI、糖尿病、高血压、eGFR 等（PMC11460707）。ProtAge 正文没有可核对的全因死亡数值，借用这一强度；与血液层的相关 0.37 是假设值。",
+    "adjusted_share": 0.5
+   },
+   "GMWI2": {
+    "layer": "microbiome",
+    "name_zh": "肠道菌群健康指数 GMWI2",
+    "clock_types": [],
+    "codes": [
+     "LP:micro.gmwi2"
+    ],
+    "gap_codes": [],
+    "unit": "log-odds",
+    "sign": -1,
+    "ref": {
+     "M": [
+      0.2,
+      0.0
+     ],
+     "F": [
+      0.2,
+      0.0
+     ]
+    },
+    "on_lp": {
+     "rho": 0.1
+    },
+    "sd": 1.7,
+    "sd_resid": 1.692,
+    "hr_per_sd": {
+     "value": 1.14,
+     "lo": 1.07,
+     "hi": 1.23
+    },
+    "shrink": 0.8,
+    "s_lab": 0.7,
+    "s_pop": 0.5,
+    "cap_years": 1.0,
+    "basis": "borrowed",
+    "source": "GMWI2 没有死亡随访。强度借用芬兰 FINRISK 2002 肠道菌群第三主成分：每个标准差 HR 1.14（1.07–1.23），7,055 人、随访 14.8 年（PMC8113604），所以另设 ±1 岁上限。分布由原文训练集推算：平衡准确率 79.9%，|GMWI2|≥0.5 留下 78.9%、≥1 留下 58.4% 的样本，对应健康者约 1.10、患病者约 −1.10、组内标准差约 1.31；普通成人按两组混合取均值 0.2、标准差 1.7，混合比例是假设值。",
+    "adjusted_share": 0.5
+   }
+  },
+  "corr": {
+   "GrimAge|GrimAge2": 0.95,
+   "DunedinPACE|GrimAge2": 0.55,
+   "DunedinPACE|GrimAge": 0.55,
+   "DNAm PhenoAge|GrimAge2": 0.35,
+   "DNAm PhenoAge|GrimAge": 0.35,
+   "GrimAge2|Hannum": 0.35,
+   "GrimAge|Hannum": 0.35,
+   "GrimAge2|Horvath": 0.2,
+   "GrimAge|Horvath": 0.2,
+   "DNAm PhenoAge|DunedinPACE": 0.35,
+   "DunedinPACE|Hannum": 0.2,
+   "DunedinPACE|Horvath": 0.05,
+   "DNAm PhenoAge|Hannum": 0.55,
+   "DNAm PhenoAge|Horvath": 0.45,
+   "Hannum|Horvath": 0.5
+  },
+  "corr_basis": "assumed",
+  "cross_layer_corr": {
+   "methylation|proteomics": [
+    0.15,
+    0.45
+   ],
+   "methylation|microbiome": [
+    0.05,
+    0.2
+   ],
+   "microbiome|proteomics": [
+    0.05,
+    0.2
+   ]
+  },
+  "cross_layer_basis": "assumed",
+  "adjusted_share_note_zh": "原研究已校正吸烟、BMI、糖尿病和血压等，相当于已扣掉血液和体征层的一部分信息；这里按一半计（假设），另一半按相关系数再扣一次。"
+ },
+ "habits": {
+  "note_zh": "习惯只改变未来的风险。同一套规则：从开始那天起计入，坏习惯停下来以后影响逐渐消退。",
+  "smoking": {
+   "duration_power": {
+    "value": 1.9,
+    "sd": 0.4
+   },
+   "reference_years": 38.0,
+   "max_years": 50.0,
+   "assumed_start_age": 21,
+   "half_life_years": {
+    "value": 3.0,
+    "lo": 1.5,
+    "hi": 6.0
+   },
+   "residual_share": [
+    0.0,
+    0.6
+   ],
+   "residual_full_years": 30.0,
+   "amount_factor": [
+    {
+     "max": 14.9,
+     "f": 0.78
+    },
+    {
+     "max": 24.9,
+     "f": 1.06
+    },
+    {
+     "max": 999,
+     "f": 1.31
+    }
+   ],
+   "source": "Chen Z, et al. Lancet 2015（PMC4691901）：城市男性 20 岁前、20–24 岁、25 岁后开始吸烟的 RR 为 1.98、1.61、1.44，平均开始年龄 16.9、21.0、30.4 岁，由此得出超额风险约随烟龄的 1.9 次方上升；每天 <15、15–24、≥25 支为 1.48、1.70、1.93（合计 1.65）；主动戒烟 <5 年 1.21，5–14 年 1.00。亚洲 16 个队列合并（PMC8743132）戒烟 10–14 年仍高 25%，所以长期残留取 0–60%。"
+  },
+  "alcohol": {
+   "half_life_years": 3.0,
+   "target": 105,
+   "target_zh": "每周不超过 105 克酒精（每天 15 克以内，中国居民膳食指南 2022）",
+   "basis_zh": "没有烟龄那样的累积数据：按持续期间强度不变计，减量后按 3 年半衰期消退（假设）"
+  },
+  "sleep": {
+   "half_life_years": 3.0,
+   "target_lo": 7.0,
+   "target_hi": 8.0,
+   "target_zh": "每晚睡 7–8 小时",
+   "basis_zh": "没有累积数据：按持续期间强度不变计，改善后按 3 年半衰期消退（假设）"
+  },
+  "exercise": {
+   "terms": [
+    "ext.mvpa",
+    "ext.resistance"
+   ],
+   "basis_zh": "从开始当天计入；自述减半、与已测心肺适能重叠打折，沿用项目库系数"
+  },
+  "expressed_share": {
+   "smoking": {
+    "clock": 0.11,
+    "methylation": 0.3
+   },
+   "sleep": {
+    "clock": 0.4,
+    "methylation": 0.0
+   },
+   "alcohol": {
+    "clock": 0.0,
+    "methylation": 0.0
+   },
+   "basis": "nhanes+literature",
+   "source": "血液部分：nhanes_calibration.json 里吸烟的斜率加入血液年龄后从 3.03 降到 2.69（−11%），睡眠从 2.12 降到 1.28（−40%）。甲基化部分：约三分之一经 GrimAge 体现（PMC9148451，癌症与肺病），取 0.3。"
+  }
+ },
+ "environment": {
+  "pm25": {
+   "code": "LP:env.pm25_annual",
+   "unit": "ug/m3",
+   "hr": {
+    "value": 1.11,
+    "lo": 1.08,
+    "hi": 1.14,
+    "per": 10
+   },
+   "reference": 29.0,
+   "clip": [
+    5,
+    120
+   ],
+   "source": "China-PAR 四个队列 116,821 人：PM2.5 每高 10 µg/m³，非意外死亡 HR 1.11（1.08–1.14）（Environment International 2020）。参考值 29 µg/m³ 为 2022–2024 年全国城市年均浓度量级。"
+  }
+ },
+ "genes": {
+  "note_zh": "多基因风险、致病变异和家族史通过各病占全部死亡的比例折算到总风险：1 + Σ 占比 × (该病相对风险 − 1)。没有死因占比的病不折算。",
+  "cap_abs_log_hr": 0.35
+ },
+ "index": {
+  "windows": [
+   {
+    "id": "y10",
+    "years": 10,
+    "name_zh": "未来 10 年"
+   },
+   {
+    "id": "y30",
+    "years": 30,
+    "name_zh": "未来 30 年"
+   },
+   {
+    "id": "to120",
+    "to_age": 120,
+    "name_zh": "到 120 岁"
+   }
+  ],
+  "weights": {
+   "y10": 0.3333333333,
+   "y30": 0.3333333333,
+   "to120": 0.3333333334
+  },
+  "weights_basis_zh": "三段各占三分之一，是产品选择",
+  "habit_cap_abs_log_hr": 1.1
+ },
+ "other_uses": {
+  "genetics": "提示哪些药要调剂量或换药，就医时出示；多基因风险和致病变异只进 120 指数，不改变 LongPi Age",
+  "imaging": "作为疾病风险卡的依据；有异常发现时，AI 预测 LongPi Age 会一起看，公式不计入"
+ },
+ "asks_how": {
+  "methylation": [
+   "选择报告中明确给出 GrimAge2（或 GrimAge）数值的产品",
+   "报告里有 DunedinPACE 等其他时钟或器官年龄，也一起发来：重复的部分只算一次",
+   "拿到报告后整份发来"
+  ]
+ },
+ "host_llm": {
+  "status": "shadow",
+  "status_note_zh": "w 是模拟得到的起步值，三项回测通过前只在后台计算，不用于展示",
+  "runs": 5,
+  "min_valid_runs": 3,
+  "max_abs_gap_years": 25,
+  "w_age": {
+   "basic": 0.15,
+   "unread": 0.35,
+   "rich": 0.4
+  },
+  "w_age_note_zh": "basic：只有公式能读的资料；unread：另有一类公式读不了的组学、影像异常或重大疾病；rich：两类以上",
+  "w_index": 0.15,
+  "index_years": 20,
+  "rr20_range": [
+   0.1,
+   10.0
+  ],
+  "llm_sd_years": 3.9,
+  "basis": "simulated",
+  "source": "模拟设定见方案文档：host LLM 误差 3.4–4.4 岁，由 Nature Medicine 2025 年龄差每岁 HR 1.055 与引擎每岁 HR 1.104/1.110 折算",
+  "prompt_version": "2026.12.23-1",
+  "unread_min_rows": 3,
+  "unread_layers": [
+   "epigenetic",
+   "proteomic",
+   "metabolomic",
+   "microbiome",
+   "imaging",
+   "disease"
+  ],
+  "habit_words": "吸烟|抽烟|戒烟|烟龄|烟草|尼古丁|可替宁|二手烟|伐尼克兰|饮酒|喝酒|酒精摄入|酒量|戒酒|睡眠(?!呼吸)|入睡|熬夜|运动(?!平板|负荷|心肺|试验|神经)|锻炼|健身|步数|久坐|饮食|膳食|吃饭|咖啡|压力自评|cotinine|nicotine|varenicline|smok|alcohol intake|sleep(?! apn)|exercise|steps",
+  "gene_words": "基因|突变|致病变异|致病性变异|变异位点|单核苷酸|遗传|多态|染色体|家族史|单倍型|rs\\d{3,}|\\bPRS\\b|APOE|BRCA|HLA-|genotype|polygenic|pathogenic variant|\\bSNP",
+  "risk_words": "(?:患病|疾病|发病|健康)风险|风险(?:指数|评估|评分|等级)|易感",
+  "note_zh": "host LLM 指运行 Skill 的大模型，网站上是 AI Worker 的模型。它只看身体现状，独立预测，不给它公式结果。LongPi Age = 公式年龄 + w ×（host LLM 预测 − 公式年龄）。",
+  "major_diseases": [
+   "I20",
+   "I21",
+   "I22",
+   "I23",
+   "I24",
+   "I25",
+   "I50",
+   "I60",
+   "I61",
+   "I62",
+   "I63",
+   "I64",
+   "I69",
+   "C",
+   "J43",
+   "J44",
+   "K70",
+   "K74",
+   "N18",
+   "N19",
+   "G30",
+   "F00",
+   "F01",
+   "F02",
+   "F03",
+   "D46",
+   "B20"
+  ],
+  "major_diseases_note_zh": "冠心病、心衰、脑卒中、癌症、慢阻肺、肝硬化、慢性肾病、痴呆等确诊：公式没有对应的项，按一类公式读不了的资料计",
+  "max_rows": 900,
+  "max_bytes": 180000,
+  "plain_finding": "未见(?:明显)?(?:异常|占位|病变)|无(?:明显)?异常|正常|窦性心律|阴性"
+ }
+}

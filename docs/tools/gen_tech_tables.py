@@ -72,6 +72,13 @@ def block_function_index() -> str:
                       "_dom_mod": "补测假设：测一个领域", "_patch_blood_panel": "补测假设：抽一次血", "_patch_hs_crp": "补测假设：补 hs-CRP",
                       "_patch_blood_repeat": "补测假设：再抽一次血", "_patch_methylation": "补测假设：做 GrimAge2",
                       "_actions": "列出可补测的项目", "_width": "同一组抽样下的区间宽度", "data_value": "补测清单与数据完整度"},
+        "state_age.py": {"StateModel": "新版：身体现状模型（每项各有一套随机数）", "peer_moments": "同龄人的均值与方差", "view": "交给各系统年龄的视图",
+                         "trajectory": "新版历年快照与 Pace", "data_value": "新版补测清单"},
+        "omics.py": {"variables": "组学读数的强度与系统差", "OmicsLayer": "组学层：扣除已知部分后按最优权重合成"},
+        "index_v2.py": {"smoking_history": "烟龄与戒烟年数", "IndexModel": "三段未来的风险倍数", "compute": "新版 120 指数", "interventions": "新版干预预测"},
+        "host_llm.py": {"kind_of": "资料属于身体现状、习惯、基因还是环境", "record_rows": "资料逐行列出（含隐私过滤）", "build_input": "生成两份预测资料",
+                        "check_run": "核对一次预测", "read_answers": "读取并核对写回的预测", "age_weight": "按资料内容取权重 w", "implied_ratio": "20 年风险换算成固定倍数"},
+        "v2.py": {"compute": "新版结果汇总", "promote": "把新版放到最上层"},
         "clinical.py": {"china_par": "China-PAR 10 年风险", "egfr_ckd_epi_2021": "eGFR", "fib4": "FIB-4", "summary": "临床指标汇总"},
         "wearables.py": {"read_apple_health": "读 Apple 健康", "read_daily_csv": "读通用每日 CSV", "read_cgm_csv": "读 CGM", "cgm_metrics": "CGM 指标",
                          "cgm_meal_peaks": "餐后峰值", "read_bp_csv": "读家庭血压", "home_bp_summary": "家庭血压 4 周均值"},
@@ -576,6 +583,42 @@ def block_outcomes() -> str:
     return "\n".join(rows)
 
 
+def block_model_v2_omics() -> str:
+    """Omics readings of model 2: strength per SD of the unexplained part, spread between laboratories, basis."""
+    om = J(DATA / "params_v2.json")["omics"]
+    basis = {"nhanes": "NHANES 拟合", "proxy": "代用", "literature": "文献", "borrowed": "借用"}
+    rows = ["| 读数 | 层 | 编码 | 每个标准差的风险倍数 | 标准差 | 换实验室的差异 | 上限（岁） | 依据 |", "|---|---|---|---|---|---|---|---|"]
+    for v in om["variables"].values():
+        if "beta" in v:
+            hr = f"{math.exp(v['beta'] * v['sd_resid']):.2f}"
+        else:
+            hr = f"{v['hr_per_sd']['value']}（{v['hr_per_sd']['lo']}–{v['hr_per_sd']['hi']}），再收缩 {v['shrink']}"
+        codes = "、".join(f"`{c}`" for c in v["codes"] + v["gap_codes"])
+        rows.append(f"| {v['name_zh']} | {({'methylation': '甲基化', 'proteomics': '蛋白组', 'microbiome': '肠道菌群'})[v['layer']]} | {codes} | {hr} | "
+                    f"{fmt(v['sd_resid'], 3)} | {fmt(v['s_lab'], 3)} | {('±' + fmt(v['cap_years'])) if v.get('cap_years') else ''} | {basis[v['basis']]}：{v['source']} |")
+    return "\n".join(rows)
+
+
+def block_model_v2_params() -> str:
+    p = J(DATA / "params_v2.json")
+    sm, h, ix = p["habits"]["smoking"], p["host_llm"], p["index"]
+    rows = ["| 参数 | 值 | 位置（`params_v2.json`） |", "|---|---|---|",
+            f"| 参数版本 / 状态 | {p['version']} / `{p['status']}` | `version`、`status` |",
+            f"| 身体项系数 | `{p['calibration']['status']}` | `calibration` |",
+            f"| 吸烟超额风险随烟龄的次方 | {sm['duration_power']['value']}（SD {sm['duration_power']['sd']}），以 {sm['reference_years']:.0f} 年为 1，上限 {sm['max_years']:.0f} 年 | `habits.smoking` |",
+            f"| 每天支数修正 | {'、'.join('≤' + fmt(r['max']) + ' 支 ×' + fmt(r['f']) for r in sm['amount_factor'][:-1])}、更多 ×{sm['amount_factor'][-1]['f']} | `habits.smoking.amount_factor` |",
+            f"| 戒烟后的半衰期 / 长期残留 | {sm['half_life_years']['value']:.0f} 年（{sm['half_life_years']['lo']}–{sm['half_life_years']['hi']}）/ {sm['residual_share'][0]:.0%}–{sm['residual_share'][1]:.0%} | `habits.smoking` |",
+            f"| 饮酒、睡眠改变后的半衰期（假设） | {p['habits']['alcohol']['half_life_years']:.0f} 年 / {p['habits']['sleep']['half_life_years']:.0f} 年 | `habits.alcohol`、`habits.sleep` |",
+            "| 习惯已体现在身体上的部分（血液 / 甲基化） | " + "；".join(f"{n} {p['habits']['expressed_share'][k]['clock']:.0%} / {p['habits']['expressed_share'][k]['methylation']:.0%}" for k, n in (("smoking", "吸烟"), ("sleep", "睡眠"), ("alcohol", "饮酒"))) + " | `habits.expressed_share` |",
+            f"| PM2.5 每高 10 微克/立方米 | {p['environment']['pm25']['hr']['value']}（{p['environment']['pm25']['hr']['lo']}–{p['environment']['pm25']['hr']['hi']}），参考值 {p['environment']['pm25']['reference']:.0f} | `environment.pm25` |",
+            f"| 基因合计上限 | 对数风险 ±{p['genes']['cap_abs_log_hr']} | `genes` |",
+            "| 三段未来的权重 | " + "、".join(f"{w['name_zh']} {ix['weights'][w['id']]:.2f}" for w in ix["windows"]) + " | `index` |",
+            f"| host LLM 预测次数 / 最少有效次数 | {h['runs']} / {h['min_valid_runs']} | `host_llm` |",
+            f"| 权重 w：只有公式能读的资料 / 有一类公式读不了的 / 两类以上 | {h['w_age']['basic']} / {h['w_age']['unread']} / {h['w_age']['rich']}（`{h['status']}`） | `host_llm.w_age` |",
+            f"| 120 指数里 host LLM 的权重与年限 | {h['w_index']}，前 {h['index_years']} 年 | `host_llm.w_index` |"]
+    return "\n".join(rows)
+
+
 BLOCKS = {
     "function_index": block_function_index, "lifetable": block_lifetable, "phenoage_ref": block_phenoage_ref,
     "biovariation": block_biovariation, "domains": block_domains, "devices": block_devices, "calibration": block_calibration,
@@ -584,6 +627,7 @@ BLOCKS = {
     "units": block_units, "worked_example": block_worked_example, "tests": block_tests, "schema_rules": block_schema_rules,
     "clock_residual": block_clock_residual, "methylation": block_methylation, "data_menu": block_data_menu,
     "registry_terms": block_registry_terms, "outcomes": block_outcomes,
+    "model_v2_omics": block_model_v2_omics, "model_v2_params": block_model_v2_params,
 }
 
 

@@ -18,6 +18,8 @@ Derivations (all documented in each outcome's quality_zh, `derived: true` where 
   - T2D / hypertension / CKD: published age-only rates split by sex with the published sex ratio k = rate_M / rate_F,
     assuming equal person-time by sex in each band: rate_F = 2r/(1+k), rate_M = k * rate_F (CKD: r * sex/crude).
   - CHD / stroke: national surveillance event rates (first + recurrent) x first-onset share 518.38/620.33.
+  - CHD / stroke mortality_share (model 2): the 2019 age curve of cerebrovascular deaths, moved to the 2019 national
+    age-standardized level of each cause and split by its sex ratio, / WPP all-cause mx of 2019.
 
 Every number written to an outcome is either a transcribed value (checked verbatim against the stored source text)
 or computed from transcribed values listed in `inputs`; build fails if any transcribed value is not found.
@@ -207,6 +209,18 @@ SPECS = {
     "cvd_2023_onset": dict(source="doi:10.1016/j.jacc.2025.08.060", scalars=[
         dict(name="first_onset", block="Results, first-onset vs recurrent", regex=r"([\d.]+)/100,000 for first-onset CVD events"),
         dict(name="all_events", block="Abstract, RESULTS", regex=r"crude CVD incidence rate was ([\d.]+) per 100,000")]),
+    # ---- CHD and stroke deaths, 2019 (excerpts): age curve of cerebrovascular deaths, national level and sex ratio
+    "cvd_death_2019_age": dict(source="pmcid:PMC10932538",
+                               block="Table 1, cerebrovascular disease mortality, cause of death monitoring datasets, 2019; columns: Characteristics | Mortality 2019 (1/100,000)",
+                               unit="per_100k", rows=[dict(sex="both", age_lo=lo, age_hi=hi, label=lab, col=1) for lo, hi, lab in (
+                                   (30, 34, "≤34"), (35, 44, "35–44"), (45, 54, "45–54"), (55, 64, "55–64"), (65, 74, "65–74"), (75, 84, "75–84"), (85, 99, "≥85"))]),
+    "cvd_death_2019_age_total": dict(source="pmcid:PMC10932538", scalars=[
+        dict(name="asmr", block="Table 1, cerebrovascular disease mortality, cause of death monitoring datasets, 2019; columns: Characteristics | Mortality 2019 (1/100,000)",
+             label="Age adjusted", col=1)]),
+    "cvd_death_2019_level": dict(source="pmcid:PMC8393177", scalars=[
+        dict(name=f"{oc}_{s}", block="Table 1, mortality and age-standardized mortality rate (ASMR) in China, 2019; columns: Cause | Both | Male | Female",
+             label=lab, col=c) for oc, lab in (("chd", "Ischemic heart diseases, ASMR (per 100,000)"), ("stroke", "Stroke, ASMR (per 100,000)"))
+        for s, c in (("both", 1), ("M", 2), ("F", 3))]),
     # ---- CKD (CKB, ICD-coded), per 100,000 PY
     "ckd_ckb": dict(source="pmcid:PMC13156572", scalars=[
         dict(name="crude", block=2, label="Crude rates", col=1), dict(name="sex_M", block=2, label="Male", col=1),
@@ -464,6 +478,23 @@ def split_sex(both, k, scale):
             "M": [(lo, hi, r * f * k * scale, raw) for lo, hi, r, raw in both]}
 
 
+def cvd_death_share(oid, name, age, total, level):
+    """Share of all deaths by sex and age: cerebrovascular age curve x (cause ASMR / curve ASMR), split by the cause's sex
+    ratio, over the WPP 2019 all-cause rate. The age bands of the source stop at 85+, used to age 99."""
+    ratio, k = level[f"{oid}_both"] / total, level[f"{oid}_M"] / level[f"{oid}_F"]
+    by_sex = split_sex(age, k, ratio)
+    allc = lambda s, lo, hi: sum(LT["mx"][s]["2019"][a] for a in range(lo, hi + 1)) / (hi - lo + 1)
+    rows = [{"sex": s, "age_lo": lo, "age_hi": hi, "share": round(r / 1e5 / allc(s, lo, hi), 5)} for s in "MF" for lo, hi, r, _ in by_sex[s]]
+    s1, s2 = load_source("pmcid:PMC10932538"), load_source("pmcid:PMC8393177")
+    same = "" if oid == "stroke" else "冠心病没有可逐字核对的全国年龄别死亡率，借用脑血管病的年龄曲线（两者在死因监测中随年龄上升的形状相近），这一步是假设；"
+    return {"by_sex_age": rows, "source": f"{s1['citation']} {s2['citation']} 全因死亡率：UN WPP 2024，2019 年",
+            "source_keys": ["pmcid:PMC10932538", "pmcid:PMC8393177"], "year": 2019, "derived": True,
+            "quality_zh": (f"{name}死亡占全部死亡的比例 = 分年龄死亡率 ÷ WPP 2019 年全因死亡率。年龄曲线取 2019 年死因监测的脑血管病分年龄死亡率，"
+                           f"整体乘 {ratio:.3f}（全国标化率 {level[f'{oid}_both']} ÷ 该曲线的标化率 {total}），再按男女标化率之比 "
+                           f"{level[f'{oid}_M']}/{level[f'{oid}_F']} = {k:.3f} 拆分男女（假定各年龄相同、男女人时相等）；{same}"
+                           "≤34 岁组用于 30–34 岁，≥85 岁组用于 85–99 岁。只用于把多基因风险折算到总死亡风险。")}
+
+
 def build_all():
     report = {}
     outs = {}
@@ -561,6 +592,9 @@ def build_all():
     report["htn"] = {"sex_ratio": k, **{f"lifetime_30_90_{s}": round(lifetime_risk(inc[s], s), 4) for s in "MF"}}
 
     # CHD and stroke
+    death_age = age_table("cvd_death_2019_age", "mortality_share:chd+stroke")["both"]
+    death_total = scalars("cvd_death_2019_age_total", "mortality_share:chd+stroke")["asmr"]
+    death_level = scalars("cvd_death_2019_level", "mortality_share:chd+stroke")
     sj = load_source("doi:10.1016/j.jacc.2025.08.060")
     for oid, name, icd, tag in (("chd", "冠心病", ["I20", "I21", "I22", "I23", "I24", "I25"], "chd_2023"),
                                 ("stroke", "卒中", ["I60", "I61", "I62", "I63", "I64"], "stroke_2023")):
@@ -580,7 +614,7 @@ def build_all():
             "inputs": {"first_onset_share": round(fo, 4)}},
             [f"ICD10:{x}" for x in icd], FACTS_NOTE.format(lic=sj["licence"]),
             quote="Figure 1 Incidence Rates of CVD, CHD, and Stroke by Sex and Age Groups Across 262 Surveillance Sites in China, 2023",
-            url=sj["url"])
+            url=sj["url"], ms=cvd_death_share(oid, name, death_age, death_total, death_level))
         report[oid] = {"first_onset_share": fo, **{f"lifetime_30_90_{s}": round(lifetime_risk(t[s], s), 4) for s in "MF"},
                        **{f"risk_35_80_{s}": round(lifetime_risk(t[s], s, 35, 80), 4) for s in "MF"},
                        **{f"monotone_breaks_{s}": monotone_breaks(t[s], ignore_last=False) for s in "MF"}}

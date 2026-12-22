@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-18",
+ "generated": "2026-12-22",
  "wpp_year": "2022",
  "reference_points_not_used_in_build": {
   "henan_2020_lifetime_risk_pct": {
@@ -23,8 +23,8 @@
   }
  },
  "verification": {
-  "transcribed_values_checked": 371,
-  "found_verbatim": 371,
+  "transcribed_values_checked": 385,
+  "found_verbatim": 385,
   "per_source": {
    "pmcid:PMC11256708": {
     "checked": 20,
@@ -67,6 +67,14 @@
     "found": 2
    },
    "pmcid:PMC6443580": {
+    "checked": 6,
+    "found": 6
+   },
+   "pmcid:PMC10932538": {
+    "checked": 8,
+    "found": 8
+   },
+   "pmcid:PMC8393177": {
     "checked": 6,
     "found": 6
    },

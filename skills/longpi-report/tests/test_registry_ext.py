@@ -25,7 +25,7 @@ MAIN = SKILL / "registry"
 
 def _strip(r):
     r = json.loads(json.dumps(r))
-    for k in ("engine_version", "extension", "diseases"):
+    for k in ("engine_version", "extension", "diseases", "v2"):
         r.pop(k, None)
     r["longpi_age"].pop("extension_delta", None)
     r["index120"].pop("behavior", None)

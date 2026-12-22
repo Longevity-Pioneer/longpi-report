@@ -19,7 +19,7 @@
   "anthropometrics": [ { "date": "2026-05-18", "height_cm": 175, "weight_kg": 76.0, "waist_cm": 92 } ],
   "fitness": [ { "date": "2026-09-01", "vo2max": 41.5, "method": "cpet" }, { "date": "2026-09-01", "grip_kg": 44 } ],
   "lifestyle": {
-    "smoking": { "status": "former", "quit_year": 2019 },    // never / former（写 quit_year）/ current
+    "smoking": { "status": "former", "start_year": 2001, "quit_year": 2019, "cigs_per_day": 15 },   // never / former / current；知道月份时写 "start": "2026-11"、"quit": "2026-12"
     "alcohol": { "grams_per_week": 50 },                     // 纯酒精克数，换算见下
     "sleep_h": 7.0,                                          // 问卷口径"平时一晚睡几个小时"
     "mvpa_min_week": { "value": 150, "since": "2026-06" },   // 每周中高强度运动分钟（自述，写开始时间）
@@ -28,7 +28,7 @@
   "conditions": [ { "name": "高血压", "icd10": "I10", "diagnosed": "2024", "treated": true } ],   // icd10 必填（疾病风险据此判定"已发生"）
   "medications": [ { "name": "氨氯地平", "dose": "5 mg qd", "since": "2024-06", "class": "antihypertensive" } ],   // class + since：判断哪些化验在用药期间
   "family_history": [ { "relation": "father", "condition": "高血压", "disease_id": "htn", "age_at_dx": 52 } ],   // disease_id 见 registry/outcomes
-  "imaging": [ { "date": "2026-05-18", "type": "冠脉 CT", "finding": "……", "measures": { "cac_agatston": 0 } } ],   // measures 的键见 observation_codes.json 的 LP: 编码
+  "imaging": [ { "date": "2026-05-18", "type": "冠脉 CT", "finding": "……", "measures": { "cac_agatston": 0 } } ],   // 只有文字结论的组学报告也写在这里，type 写明是哪一类检测；measures 的键见 observation_codes.json 的 LP: 编码
   "screenings": [ { "test": "crc_fit", "date": "2026-03", "result": "阴性", "report": true } ],   // 按指南完成的筛查，进入 120 指数
   "observations_file": "observations.json",   // 组学层或读入层产出的标准观测（可选）
   "genetic_preferences": { "show_opt_in": false, "secondary_findings": false },   // 遗传结果告知选择，默认都不展示
@@ -78,6 +78,7 @@ PhenoAge 需要同一次抽血的前 9 项（albumin 到 wbc）。少 hs-CRP 仍
 ## 生活方式
 
 - 吸烟：`never`、`former`（务必写 `quit_year`，戒烟不满 5 年风险更高）、`current`。
+  新版 120 指数按烟龄累积，所以还要写 `start_year`（哪一年开始）和 `cigs_per_day`（每天几支）；近一两年才开始或刚戒的写到月份（`start`、`quit`）。没有开始年份时按 21 岁开始估算，并在结果里注明。
 - 饮酒按纯酒精克数/周：啤酒 500 mL（4%）≈ 16 g；葡萄酒 150 mL（12%）≈ 14 g；白酒 50 mL（52%）≈ 21 g；黄酒 250 mL（15%）≈ 30 g。
 - 睡眠：问卷口径的"平时一晚睡几个小时"。有手表时脚本优先用手表并换算口径（手表测的是实际睡着的时间，问卷普遍多报）。
 
@@ -109,9 +110,9 @@ PhenoAge 需要同一次抽血的前 9 项（albumin 到 wbc）。少 hs-CRP 仍
 
 ## 甲基化
 
-- 每份报告一条：`date`（采样日期）、`vendor`、`clock_type`、`bio_age`（时钟给出的年龄数值）、`chrono_age`（采样时的日历年龄）、`organs`（器官年龄，可选）。
+- 每份报告一条：`date`（采样日期）、`vendor`、`clock_type`、`bio_age`（时钟给出的年龄数值；`DunedinPACE` 是衰老速度，写 1 上下的数，不是岁数）、`chrono_age`（采样时的日历年龄）、`organs`（器官年龄，可选）。
 - `clock_type` 照报告写：`GrimAge2`、`GrimAge`、`DunedinPACE`、`DNAm PhenoAge`；以日历年龄为训练目标的普通"生物学年龄"写 `first_generation`；不清楚写 `unknown`。同一份报告有几个时钟就写几条。
-- **只有 `GrimAge2` / `GrimAge` 计入 LongPi Age**，而且要在计算日之前 3 年内采样。它们在 NHANES 随访里有明显的额外信息；其他时钟和器官年龄只展示在前沿页，增量见 `params.json: methylation.not_counted`。
+- **现版只有 `GrimAge2` / `GrimAge` 计入 LongPi Age**，而且要在计算日之前 3 年内采样。新版另计入 `DunedinPACE`、`DNAm PhenoAge`、`Hannum`、`Horvath`：同一份样本的几个时钟互相重复的部分只算一次，所以有几个就都写上。它们在 NHANES 随访里有明显的额外信息；其他时钟和器官年龄只展示在前沿页，增量见 `params.json: methylation.not_counted`。
 - 计入时，先按 NHANES 参考曲线算"加速"，再减去按这个人其他指标预期的加速，剩下的部分才计入，并且按实验室之间可能的系统差异打折（`s_lab` 2.4 岁）。
 
 
@@ -134,3 +135,23 @@ PhenoAge 需要同一次抽血的前 9 项（albumin 到 wbc）。少 hs-CRP 仍
 - **输入校验**：`check` 对类型、数值（必须是有限数字）、日期格式、生理范围、ICD-10 编码、`genetic_preferences`（只能是 true/false）做严格检查，有错误时 `compute` 不运行。
 - **遗传结果告知**：`genetic_preferences.show_opt_in`（是否查看 APOE ε4 等不可干预的结果）和 `secondary_findings`（是否接收单基因致病变异等次要发现）
   默认都是 `false`；本人选择后才计入和展示。上传前要问清楚。
+
+## 引擎 1.1.3 新增的输入（新版算法）
+
+- **吸烟经过**：`lifestyle.smoking` 的 `start` / `start_year`、`quit` / `quit_year`、`cigs_per_day`，见上文“生活方式”。
+- **组学**：写进 `observations_file`。新版公式能读 `LP:clock.grimage2`、`LP:clock.grimage`、`LP:clock.dunedinpace`、`LP:clock.dnam_phenoage`、`LP:clock.hannum`、`LP:clock.horvath`
+  （或带 `_accel` 的加速值）、`LP:prot.protage_gap`、`LP:prot.aric_pac_gap`、`LP:micro.gmwi2`。公式读不了的组学项目也要写进来，host LLM 预测时会看。
+- **空气污染**：`LP:env.pm25_annual`，住地 PM2.5 年均浓度（微克/立方米），只进 120 指数。
+- **`host_prediction`**：host LLM 的预测，由 `host-output` 写入，不要手写。格式：
+
+  ```jsonc
+  "host_prediction": {
+    "schema": "longpi.host-prediction/1", "model": "模型名称", "prompt_version": "2026.12.23-1", "names": {},
+    "age":   { "sha256": "资料的指纹", "runs": [ { "age": 47.5, "low": 42, "high": 53, "reasons": [ { "rows": ["r12"], "direction": "older", "why": "……" } ] } ] },
+    "index": { "sha256": "资料的指纹", "runs": [ { "death_risk_20y_percent": 8.0, "low": 5, "high": 12, "reasons": [ { "rows": ["r3"], "direction": "higher", "why": "……" } ] } ] }
+  }
+  ```
+  资料改过后指纹对不上，这份预测就不再使用，要重新预测。
+
+  `names` 来自 `host-input --names names.json`，即“编码 → 显示名称”的对照。宿主程序给出这份对照后，也由它决定哪些项目可以交给大模型：
+  名称为 `null` 的编码、没有列出名称的本地编码（`LONGPI:`）整行不列出。本地编码是报告原文，可能带有身份信息，只有宿主程序能判断。没有给对照时，全部项目都列出，本地编码直接用作名称。

@@ -1,0 +1,7 @@
+source_key,locator,kind,name,sex,age_lo,age_hi,row_label,column,value,unit
+pmcid:PMC8393177,"Table 1, mortality and age-standardized mortality rate (ASMR",scalar,chd_both,,,,"Ischemic heart diseases, ASMR (per 100,000)",1,111.4,per_100k
+pmcid:PMC8393177,"Table 1, mortality and age-standardized mortality rate (ASMR",scalar,chd_M,,,,"Ischemic heart diseases, ASMR (per 100,000)",2,128.6,per_100k
+pmcid:PMC8393177,"Table 1, mortality and age-standardized mortality rate (ASMR",scalar,chd_F,,,,"Ischemic heart diseases, ASMR (per 100,000)",3,94.7,per_100k
+pmcid:PMC8393177,"Table 1, mortality and age-standardized mortality rate (ASMR",scalar,stroke_both,,,,"Stroke, ASMR (per 100,000)",1,130.0,per_100k
+pmcid:PMC8393177,"Table 1, mortality and age-standardized mortality rate (ASMR",scalar,stroke_M,,,,"Stroke, ASMR (per 100,000)",2,158.1,per_100k
+pmcid:PMC8393177,"Table 1, mortality and age-standardized mortality rate (ASMR",scalar,stroke_F,,,,"Stroke, ASMR (per 100,000)",3,103.8,per_100k
