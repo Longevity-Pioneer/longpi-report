@@ -314,11 +314,21 @@ class HostModel(unittest.TestCase):
 
     def test_written_conclusions_go_to_their_own_layer(self):
         p = full(imaging=[{"date": "2026-10-10", "type": "肠道菌群检测", "finding": "多样性偏低"}, {"date": "2026-10-10", "type": "基因检测", "finding": "2 型糖尿病风险较高"},
+                          {"date": "2026-10-10", "type": "基因检测 结论", "finding": "阿尔茨海默病遗传风险较高；体重易增加"},
                           {"date": "2026-10-10", "type": "腹部超声", "finding": "轻度脂肪肝"}])
         pack = HL.build_input(model(p, 20), SA.params())
         layers = {r["item"]: r["layer"] for r in pack["age"]["rows"]}
         self.assertEqual((layers["肠道菌群检测"], layers["腹部超声"], "基因检测" in layers), ("microbiome", "imaging", False))
-        self.assertIn("基因检测", [r["item"] for r in pack["index"]["rows"]])
+        shown = [r["item"] for r in pack["index"]["rows"]]
+        self.assertIn("基因检测", shown)
+        self.assertNotIn("基因检测 结论", shown, "a genetic result the person did not choose to see is left out")
+
+    def test_the_reports_own_reference_range_is_shown(self):
+        p = with_observations(self, [{"code": "LP:micro.scfa_butyrate", "value": 1.2, "method": "vendor", "datetime": "2026-09-01", "ref_low": 2.0, "ref_high": 5.0, "judged": "偏低"},
+                                     {"code": "LP:micro.other", "value": 4, "method": "vendor", "datetime": "2026-09-01", "ref_high": 5}])
+        text = "\n".join(r["text"] for r in HL.build_input(model(p, 20), SA.params())["age"]["rows"])
+        self.assertIn("参考 2–5，报告判断：偏低", text)
+        self.assertIn("参考 ≤5", text)
 
     def test_answers_that_do_not_count(self):
         P, p = SA.params(), full()

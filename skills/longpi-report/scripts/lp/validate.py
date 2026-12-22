@@ -303,6 +303,10 @@ def validate_observations_file(f: Path, as_of: Optional[date]) -> List[str]:
             errs.append(f"observations[{j}]（{code}）的 datetime 无效或晚于数据截至日期")
         if o.get("sd") is not None and (not finite(o["sd"]) or o["sd"] < 0):
             errs.append(f"observations[{j}]（{code}）的 sd 必须是非负数字")
+        if any(o.get(k) is not None and not finite(o[k]) for k in ("ref_low", "ref_high")):
+            errs.append(f"observations[{j}]（{code}）的 ref_low / ref_high 必须是有限数字")
+        if o.get("judged") is not None and (not isinstance(o["judged"], str) or len(o["judged"]) > 40):
+            errs.append(f"observations[{j}]（{code}）的 judged 必须是 40 字以内的文字")
         fl = o.get("flags")
         if fl is not None and (not isinstance(fl, list) or not all(isinstance(x, str) for x in fl)):
             errs.append(f"observations[{j}]（{code}）的 flags 必须是字符串列表")

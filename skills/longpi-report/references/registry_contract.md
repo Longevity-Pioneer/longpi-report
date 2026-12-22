@@ -53,6 +53,7 @@
 - `method`：`lab` 实验室测量 · `tool` 本地工具由原始矩阵算出 · `vendor` 厂商报告的结果 · `device` 设备 · `self_report` 自述。
   同一编码多来源时优先级 `lab > tool > vendor > device > self_report`，同级取最近。
 - `flags`：`treated`（用药下的值）、`acute_illness`、`pregnancy`、`post_exercise`、`non_fasting`、`antibiotics_3m`、`transfusion`。
+- `ref_low`、`ref_high`、`judged`（可选）：报告给的参考范围和判断（“偏高”“超标”）。公式不用；host LLM 读不熟悉的检测时参照。
 - `sustained_weeks`：行为类观测已持续的周数（由数据计算；自述的写自述周数并 `method: self_report`）。
 - 组学工具只把**有对应项或定性条目**的特征写成观测；不要把成百上千个无结局证据的特征倒进来。
 - 原始数据中的个人信息（样本名、条码）不写入 observations.json。

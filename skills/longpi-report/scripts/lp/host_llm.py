@@ -118,6 +118,14 @@ def _fmt(o: dict) -> str:
     return f"{v} {_clean(o['unit'], 20)}" if o.get("unit") and o["unit"] not in ("category", "indicator", "0/1", "years_since") else v
 
 
+def _reference(o: dict) -> str:
+    """The report's own reference range and judgement, when the reader kept them: what an unfamiliar test is read against."""
+    lo, hi = _num(o.get("ref_low")), _num(o.get("ref_high"))
+    rng = "" if lo is None and hi is None else (f"，参考 ≤{hi:.4g}" if lo is None else (f"，参考 ≥{lo:.4g}" if hi is None else f"，参考 {lo:.4g}–{hi:.4g}"))
+    judged = _clean(o.get("judged"), 20) if isinstance(o.get("judged"), str) else ""
+    return rng + (f"，报告判断：{judged}" if judged else "")
+
+
 def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = None) -> List[dict]:
     """Every item of the person's record as {kind, layer, item, text, read}; `read` = the formula has a term for it, or the
     item says nothing beyond "normal". Genetic results the person did not choose to see are left out altogether.
@@ -129,7 +137,8 @@ def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = Non
     from .schema import OPT_IN_WORDS, SECONDARY_WORDS
     known, host, person = dict(_names(), **{c: n for c, n in (names or {}).items() if n}), params["host_llm"], m.person
     sensitive, prefs = sensitive_codes(m), m.ext.prefs
-    unwanted = [w.lower() for w in (() if prefs["show_opt_in"] else OPT_IN_WORDS) + (() if prefs["secondary_findings"] else SECONDARY_WORDS)]
+    words = [w.lower() for w in (() if prefs["show_opt_in"] else OPT_IN_WORDS) + (() if prefs["secondary_findings"] else SECONDARY_WORDS)]
+    unwanted = lambda text: any(w in text.lower() for w in words)
     major = tuple("ICD10:" + x for x in host["major_diseases"])
     read_codes = {c for sp in params["omics"]["variables"].values() for c in sp.get("codes", []) + sp.get("gap_codes", [])}
     read_types = {t.lower() for sp in params["omics"]["variables"].values() for t in sp.get("clock_types", [])}
@@ -149,7 +158,7 @@ def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = Non
         obs = sorted(obs, key=lambda o: o.get("datetime") or "", reverse=True)
         kind = kind_of(code, label, obs[0].get("method") or "", params)
         layer = layer_of(code, label)
-        if kind == "gene" and (sensitive(code) or any(w in f"{label} {code}".lower() for w in unwanted)):
+        if kind == "gene" and (sensitive(code) or unwanted(f"{label} {code} {' '.join(str(o['value']) for o in obs)}")):
             continue
         if code.startswith("ICD10:") or code.startswith("LP:fh:"):
             if obs[0]["value"] != 1:
@@ -167,7 +176,7 @@ def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = Non
             if key not in seen and len(parts) < MAX_HISTORY:
                 seen.add(key)
                 fl = o.get("flags") or []
-                parts.append(f"{_fmt(o)}（{(o.get('datetime') or '日期不详')[:10]}{'，急性期' if 'acute_illness' in fl else ''}{'，用药期间' if 'treated' in fl else ''}）")
+                parts.append(f"{_fmt(o)}（{(o.get('datetime') or '日期不详')[:10]}{'，急性期' if 'acute_illness' in fl else ''}{'，用药期间' if 'treated' in fl else ''}{_reference(o)}）")
         add(kind, layer, label, f"{label}：" + "；此前 ".join(parts), code, code in read_codes)
     for r in person.get("methylation") or []:
         t, d = _clean(r.get("clock_type"), 40) or "未注明类型", str(r.get("date") or "日期不详")[:10]
@@ -181,9 +190,9 @@ def record_rows(m, params: dict, names: Optional[Dict[str, Optional[str]]] = Non
         if text:
             t = _clean(im.get("type") or "影像", 30)
             plain = all(re.search(host["plain_finding"], x) for x in re.split(r"[；;。，,]", text) if x.strip())
-            layer = layer_of("", t)                              # the written conclusion of a gut or methylation report comes this way too
-            add(kind_of("", t, "", params), "imaging" if layer == "clinical" else layer, t, f"{t}：{text}（{str(im.get('date') or '日期不详')[:10]}）",
-                "imaging:" + t, plain)
+            kind, layer = kind_of("", t, "", params), layer_of("", t)   # the written conclusion of a gut, methylation or genetic test comes this way too
+            if kind != "gene" or not unwanted(f"{t} {im.get('finding')}"):
+                add(kind, "imaging" if layer == "clinical" else layer, t, f"{t}：{text}（{str(im.get('date') or '日期不详')[:10]}）", "imaging:" + t, plain)
     for med in person.get("medications") or []:
         if med.get("name") and not (med.get("until") and str(med["until"]) < m.as_of.isoformat()):
             t = _clean(med["name"], 40)
